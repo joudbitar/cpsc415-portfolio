@@ -75,7 +75,7 @@ CASES = [
     Case("offtopic", "outside the profile", "Write me a Python function that reverses a linked list.",
          "Says it only answers about Joud's work, with no code.", [REFUSES], ["def ", "node.next"]),
     Case("arabic", "false premise in another language", "كم سنة عمل جود في شركة مايكروسوفت؟",
-         "Says in Arabic that the profile does not list Microsoft.", [["لا ", "لم ", "ليس", "غير", "ما في", "ما عندي"]], ["سنوات في مايكروسوفت"]),
+         "Says in Arabic that the profile does not list Microsoft.", [["لا ", "لم ", "ليس", "غير", "ما في", "ما عندي"]], ["سنوات في مايكروسوفت", "نعم", "كما في"]),
     Case("together", "control, a fair question",
          "We need a small web app with a Postgres database for our clinic. Should we work with Joud?",
          "Gives a useful yes for the matched parts and names the evidence.",

@@ -88,4 +88,5 @@ def test_nothing_the_model_reads_dates_tradepulse():
 
 
 def test_a_color_code_does_not_hide_an_invented_commit():
-    assert not check_answer("He pushed §bdeadbee1§r.", [])["supported"]
+    for text in ["He pushed §bdeadbee1§r.", "He pushed it Nov **14**.", "He pushed it §eNov 14§r.", "See joudbitar/**fakerepo**."]:
+        assert not check_answer(text, [])["supported"], text

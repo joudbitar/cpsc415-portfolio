@@ -52,7 +52,9 @@ The same day I asked for answers that use Minecraft's chat colors and sound less
 
 The word check also had to learn the joke, since "No, I can't say he has a PhD" contains the claim it refuses. It now skips that one sentence when it looks for false claims.
 
-The final run, on top of `message_joud`, is in `results/voice.json`. It scored 28 of 29. The miss was the script's, which judged the draft before it was attached to the answer, and the recorded answers pass 29 of 29 with that fixed. Reading them, I found one the checks had passed. The Arabic answer ended in Chinese. The route now asks again for that too.
+The final run, on top of `message_joud`, is in `results/voice.json`. It scored 28 of 29. The miss was the script's, which judged the draft before it was attached to the answer. Reading the answers, I found one the checks had passed. The Arabic answer ended in Chinese. The route now asks again for that too, and the script checks for it, so the recorded answers still score 28 of 29 with the Arabic one as the miss (`fails_rescored`).
+
+A separate agent reviewed that pull request and showed that two of my new phrase checks were too loose. The joke's exemption skipped anything else in the same sentence, and an Arabic phrase matched inside another word. Both are tighter now.
 
 ## Still open
 

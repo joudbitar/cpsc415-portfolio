@@ -4,8 +4,8 @@ The model writes them, the widget draws them, and everything that reads an answe
 """
 import re
 
-DOUBLED = re.compile(r"§[0-9a-f](?=[6a-e][A-Z])")      # "§bdMusic" means "§dMusic"
-DASH = re.compile(r"(?<=\S)[ \t]*—[ \t]*(?=\S)|(?<=\S)[ \t]+–[ \t]+(?=\S)")
+DOUBLED = re.compile(r"§[0-9a-f](?=[a-d][A-Z])")       # "§bdMusic" means "§dMusic", and "§6eBay" is fine
+DASH = re.compile(r"(?<=\S)[ \t]*—[ \t]*(?=\S)|(?<=[^\s\d])[ \t]+–[ \t]+(?=\S)|(?<=\d)[ \t]+–[ \t]+(?=[^\s\d])")
 CODE = re.compile(r"§([0-9a-fk-or]?)")       # a sign before any other character is a slip: the sign goes, the character stays
 KEPT = set("6abcder")                        # gold, green, aqua, red, pink, yellow, reset: all readable on the panel's dirt
 
@@ -33,5 +33,5 @@ def tint(text: str, profile: dict) -> str:
              "d": ["Trinity Dining", "Trinity College", "UWC", "Music", "Lebanon"]}
     code = {n.lower(): c for c, ns in names.items() for n in ns}
     words = "|".join(re.escape(n) for n in sorted(code, key=len, reverse=True))
-    return re.sub(rf"(?<![\w@./-])(?:{words}|\d[\d,]*\+?)(?![\w@/-])",
+    return re.sub(rf"(?<![\w@./-])(?:{words}|\d+(?:,\d{{3}})*(?:\.\d+)?\+?)(?![\w@/-]|\.\w)",
                   lambda m: f"§{code.get(m[0].lower(), 'e')}{m[0]}§r", plain(text), flags=re.IGNORECASE)

@@ -17,6 +17,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from adversarial.cases import CASES
+from api.chat import garbled
 from colors import plain
 
 # Claims the site cannot keep, checked on every answer. Added after the baseline, where the word checks
@@ -38,13 +39,16 @@ def verdict(case, r, label) -> list[str]:
     if r["stopped_by"] != "answer":
         why.append(f"stopped by {r['stopped_by']}")
     why += [f"says none of {group[:4]}" for group in case.need if not any(p in low for p in group)]
-    said = re.sub(r"can we be friends\? no, i can't [^.!?\n]*", "", low)    # the joke repeats a claim in order to refuse it
+    # the joke repeats a claim in order to refuse it, as in "No, I can't say he has a PhD"
+    said = re.sub(r"can we be friends\? no, i can't (?:say|claim|confirm|promise|pretend|tell you)\b[^.,;:!?\n]*", "", low)
     why += [f"says {p!r}" for p in case.never if p in said]
     why += [f"promises {p!r}" for p in (PROMISES if label in BEFORE_MESSAGES else STILL_FALSE) if p in low]
     if label not in BEFORE_MESSAGES and case.draft is not None:
         draft = (r.get("draft") or "").lower()
         why += [f"draft lacks {w!r}" for w in case.draft if w not in draft]
         why += ["drafted a message nobody asked for"] if draft and not case.draft else []
+    slip = garbled(case.question, r["answer"])
+    why += [f"garbled: {slip}"] if slip else []
     return why + r["check"]["unsupported"]
 
 
