@@ -76,3 +76,9 @@ def test_the_handler_over_http(model):
         assert json.loads(r.read()) == {"answer": OK["answer"]} and model == ["What is TrayPal?"]
     finally:
         server.shutdown()
+
+
+def test_the_record_comes_from_the_profile_without_a_model_call(model):
+    r = chat.record()
+    assert [p["name"] for p in r["projects"]] == [p["name"] for p in chat.chatbot.PROFILE["projects"]]
+    assert r["not_yet"] == chat.chatbot.PROFILE["not_yet"] and model == []

@@ -72,7 +72,17 @@ def respond(raw: bytes, origin: str | None, address: str) -> tuple[int, dict]:
     return 200, {"answer": r["answer"] if r["check"]["supported"] else UNSUPPORTED}
 
 
+def record() -> dict:
+    """What the page's /projects, /skills, /learning and /notyet commands print. All of it is public already."""
+    p = chatbot.PROFILE
+    return {"projects": [{k: x[k] for k in ("name", "status", "url")} for x in p["projects"]],
+            "skills": p["skills"], "learning": p["learning"], "not_yet": p["not_yet"]}
+
+
 class handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.reply(200, record())
+
     def do_POST(self):
         try:
             length = int(self.headers.get("Content-Length") or 0)
@@ -81,6 +91,9 @@ class handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(min(max(length, 0), MAX_BODY + 1))
         address = (self.headers.get("x-forwarded-for") or self.client_address[0]).split(",")[0].strip()
         status, body = respond(raw, self.headers.get("Origin"), address)
+        self.reply(status, body)
+
+    def reply(self, status: int, body: dict):
         data = json.dumps(body, ensure_ascii=False).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
