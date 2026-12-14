@@ -8,6 +8,7 @@ import json
 from tools import github, intro, resume
 
 TOOLS = [github.SCHEMA, resume.SCHEMA, intro.SCHEMA]
+SITE_TOOLS = [github.SCHEMA, resume.SCHEMA]   # what the site's model sees: nothing there can deliver an intro
 SIDE_EFFECTS = {"request_intro"}          # never run on the model's request alone
 MODULES = {"recent_commits": github, "check_fit": resume, "request_intro": intro}
 

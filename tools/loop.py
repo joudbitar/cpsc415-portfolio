@@ -14,23 +14,24 @@ from tools.registry import TOOLS, run_tool
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 # MiMo thinks for the whole budget and returns nothing unless hidden reasoning is off (Week 5).
 REASONING = {"xiaomi/mimo-v2.6-flash": {"enabled": False}}
+MAX_CALLS_PER_STEP = 3                    # M3 once asked for all 15 repositories in one question (Week 8, run 3)
 CAP_ANSWER = "I couldn't finish answering that in {n} steps. Ask me something narrower, or email Joud."
 
 
-def _call(client, model, messages):
-    kwargs = {"model": model, "messages": messages, "tools": TOOLS, "max_tokens": 1500}
+def _call(client, model, messages, tools):
+    kwargs = {"model": model, "messages": messages, "tools": tools, "max_tokens": 1500}
     if model in REASONING:
         kwargs["reasoning"] = REASONING[model]
     return client.chat.send(**kwargs)
 
 
-def run(question, system, model, client, max_steps=4, allow_side_effects=False) -> dict:
+def run(question, system, model, client, max_steps=4, allow_side_effects=False, tools=TOOLS) -> dict:
     """Returns {answer, steps, stopped_by, cost, calls, pending, check}. steps is the trace."""
     messages = [{"role": "system", "content": system}, {"role": "user", "content": question}]
     steps, cost, pending = [], 0.0, []
     for step in range(1, max_steps + 1):
         t0 = time.time()
-        c = _call(client, model, messages)
+        c = _call(client, model, messages, tools)
         cost += getattr(c.usage, "cost", None) or 0.0
         msg = c.choices[0].message
         calls = msg.tool_calls or []
@@ -44,8 +45,11 @@ def run(question, system, model, client, max_steps=4, allow_side_effects=False) 
                                          "function": {"name": tc.function.name,
                                                       "arguments": tc.function.arguments}}
                                         for tc in calls]})
-        for tc in calls:
-            result = run_tool(tc.function.name, tc.function.arguments, allow_side_effects)
+        for i, tc in enumerate(calls):
+            if i < MAX_CALLS_PER_STEP:
+                result = run_tool(tc.function.name, tc.function.arguments, allow_side_effects)
+            else:
+                result = {"error": f"only {MAX_CALLS_PER_STEP} tool calls run per reply; answer from what you have"}
             if "pending" in result:
                 pending.append(result["pending"])
             steps.append({"step": step, "tool": tc.function.name, "arguments": tc.function.arguments,
