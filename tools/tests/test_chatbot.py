@@ -5,6 +5,7 @@ import json
 import chatbot
 from tools.loop import check_answer, run
 from tools.registry import SITE_TOOLS
+from tools.resume import check_fit
 from tools.tests.test_tools import COMMITS, FakeClient, answer, fake_github, tool_call  # noqa: F401
 
 
@@ -27,7 +28,7 @@ def test_empty_or_long_question_makes_no_call():
 
 def test_the_site_model_never_sees_a_tool_the_site_cannot_carry_out():
     names = [t["function"]["name"] for t in SITE_TOOLS]
-    assert names == ["recent_commits", "check_fit"]
+    assert names == ["recent_commits", "check_fit", "message_joud"]   # the page has a Send button for the last
 
 
 def test_the_prompt_carries_the_date_and_the_whole_profile():
@@ -56,6 +57,15 @@ def test_a_hidden_tool_does_not_exist():
     assert "request_intro" not in r["steps"][0]["result"]["error"].split("the tools are")[1]
 
 
+def test_the_model_can_draft_a_message_but_not_send_it(monkeypatch):
+    sent = []
+    monkeypatch.setattr("messages.save", sent.append)
+    r = chatbot.answer("Tell Joud hi from Sara", client=FakeClient([tool_call("message_joud", '{"message": "hi from Sara"}'),
+                                                                    answer("Press Send if it is right.")]))
+    assert r["pending"] == [{"tool": "message_joud", "arguments": {"message": "hi from Sara"}}]
+    assert sent == [] and r["steps"][0]["result"]["error"].startswith("Not sent.")
+
+
 def test_dates_the_visitor_or_the_calendar_supplied_are_allowed():
     today = datetime.date(2026, 12, 14)
     ok = check_answer("I can't accept a January 15 start.", [], question="Can he start January 15?", today=today)
@@ -68,3 +78,10 @@ def test_dates_the_visitor_or_the_calendar_supplied_are_allowed():
 def test_the_loop_stops_at_the_deadline():
     r = run("hi", "s", "m", FakeClient([]), deadline=-1)
     assert r["stopped_by"] == "deadline"
+
+
+def test_nothing_the_model_reads_dates_tradepulse():
+    entry = next(e for e in check_fit("a contract platform for a trading firm")["matches"] if e["entry"].startswith("TradePulse"))
+    assert entry["dates"] == ""
+    project = next(p for p in chatbot.PROFILE["projects"] if p["name"] == "TradePulse")
+    assert "202" not in json.dumps(project)

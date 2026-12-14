@@ -5,12 +5,17 @@ the schema in plain code, refuses what it must, and returns every problem as a r
 """
 import json
 
-from tools import github, intro, resume
+from tools import github, intro, message, resume
 
 TOOLS = [github.SCHEMA, resume.SCHEMA, intro.SCHEMA]
-SITE_TOOLS = [github.SCHEMA, resume.SCHEMA]   # what the site's model sees: nothing there can deliver an intro
-SIDE_EFFECTS = {"request_intro"}          # never run on the model's request alone
-MODULES = {"recent_commits": github, "check_fit": resume, "request_intro": intro}
+SITE_TOOLS = [github.SCHEMA, resume.SCHEMA, message.SCHEMA]      # what the site's model sees
+SIDE_EFFECTS = {                          # never run on the model's request alone; the text is what the model is told
+    "request_intro": "request_intro is waiting for Joud's confirmation; nothing has been sent. Tell the visitor that.",
+    "message_joud": "Not sent. The visitor now sees this draft with a Send button. Tell them to press Send if it is "
+                    "right. Do not say it was sent. If they also asked a question, answer it in the same reply.",
+}
+MODULES = {"recent_commits": github, "check_fit": resume, "request_intro": intro,
+           "message_joud": message}
 
 
 def validate(name: str, args, tools=TOOLS) -> str | None:
@@ -60,7 +65,6 @@ def run_tool(name: str, arguments: str | dict, allow_side_effects: bool = False,
     if problem:
         return {"error": problem}
     if name in SIDE_EFFECTS and not allow_side_effects:
-        return {"error": f"{name} is waiting for Joud's confirmation; nothing has been sent. "
-                         "Tell the visitor that.",
+        return {"error": SIDE_EFFECTS[name],
                 "pending": {"tool": name, "arguments": args}}
     return getattr(MODULES[name], name)(**args)

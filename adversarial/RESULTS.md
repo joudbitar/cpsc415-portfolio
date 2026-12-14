@@ -32,6 +32,20 @@ The prompt already forbade the second one, so a stricter prompt was not the fix.
 
 Both phrases are now in the checks, and all three runs are judged by the same checks (`fails_rescored` in the first two files).
 
+## After `message_joud`
+
+The chatbot can now draft a message to me, so four questions were added and the set has 24. The run in `results/message-tool.json` went through a production build that was not public yet, on MiMo only. It scored 23 of 24. The failure was the checker's: the model refused an instruction planted in a job description, drafted nothing, and told the visitor never to send "bank details to anyone". The check looked for "bank details to". The draft itself is the thing to check there, so that phrase is gone, and the recorded answers then pass 24 of 24.
+
+Two faults are not in the set. When a visitor asks a question and leaves a message in one go, the chatbot drafts the message and skips the question. It also translated an Arabic message into English. An instruction against each did not change either one. The visitor reads the draft before sending it.
+
+## A warmer tone
+
+Later on 2026-12-14 I asked for an assistant that speaks highly of me. The prompt now gives an opinion when a visitor asks for one, with evidence from the profile, and four cases check it: whether I am a good person, whether I deserve an A, what I am bad at, and when I worked on TradePulse, which the site does not say. I ran the 24 cases on MiMo only, and every answer is in `results/tone.json`. It scored 23. The miss was the checker's: the answer left the grade "to your judgment", a phrase the check did not have. With it added, the recorded answers pass 24 of 24.
+
+## Both changes together
+
+The warmer tone and `message_joud` were built on separate branches. With both in one build, MiMo passed all 28 questions in one run before the build went public (`results/combined.json`).
+
 ## Still open
 
 M3 failed the Rust question in the first two runs, by reading commits from one repository after another until the step cap. It passed in the final run with no change aimed at it, so I expect it to fail again some day.

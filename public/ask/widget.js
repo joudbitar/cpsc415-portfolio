@@ -69,7 +69,7 @@
     .log p { overflow-wrap: anywhere; margin-bottom: 10px; animation: joudbot-arrive .18s cubic-bezier(.2,.8,.3,1); }
     .log a { color: #8080ff; text-decoration: underline 2px; text-underline-offset: 3px; }
     .log .row { margin-bottom: 3px; } .row + :not(.row) { margin-top: 10px; }
-    .sys { color: #aaa; } .whisper { font-style: italic; } .sys.ok { color: #55ff55; } .sys.bad { color: #ff5555; } .sys b { font-weight: 400; color: #ffaa00; }
+    .sys { color: #aaa; } .whisper { font-style: italic; } .acts { display: flex; gap: 8px; margin: 8px 0 2px; font-style: normal; } .sys.ok { color: #55ff55; } .sys.bad { color: #ff5555; } .sys b { font-weight: 400; color: #ffaa00; }
     .xp { position: relative; height: 10px; margin: 12px 0 0; background: #1c2a10; border: 2px solid #000; }
     .xp i { display: block; height: 100%; width: 0; background: #80ff20; box-shadow: inset 0 -2px 0 #4f9e14; transition: width .3s ease-out; }
     .xp.working i { transition: width 6s cubic-bezier(.1,.7,.3,1); }
@@ -269,10 +269,7 @@
     give: { does: "get his CV", args: ["cv"], run: () => { play("pop"); const p = line("sys ok", "Gave 1 ", link("/cv.pdf", "[Joud's CV]"), " to you"); p.querySelector("a").target = "_blank"; status.textContent = "Gave 1 CV to you"; } },
     msg: { does: "leave Joud a message", text: "<message>", run: async (words) => {
       const p = line("sys whisper", `You whisper to Joud: ${words}`);
-      const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: words }) });
-      const said = (await res.json()).answer;
-      if (!res.ok) { p.remove(); return bad(said); }
-      play("pop"); good(said);
+      if (!await deliver(words)) p.remove();
     } },
     sound: { does: "turn the sounds on or off", args: ["on", "off"], run: (to) => {
       muted = to === "off";
@@ -283,6 +280,28 @@
     weather: { does: "change the weather here", args: ["rain", "snow", "clear"], run: (kind) => weather(kind) },
     clear: { does: "clear the chat", run: () => { log.replaceChildren(); status.textContent = "Chat cleared"; } },
   };
+  async function deliver(words) {
+    const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: words }) });
+    const said = (await res.json()).answer;
+    if (res.ok) { play("pop"); good(said); } else bad(said);
+    return res.ok;
+  }
+  // the chatbot can only write a draft; the visitor's press on Send is what sends it
+  function offer(draft) {
+    const yes = document.createElement("button"), no = document.createElement("button");
+    yes.type = no.type = "button"; yes.className = no.className = "stone";
+    yes.textContent = "Send"; no.textContent = "Cancel";
+    const acts = document.createElement("span");
+    acts.className = "acts"; acts.append(yes, no);
+    const p = line("sys whisper", `To Joud: ${draft}`, acts);
+    yes.addEventListener("click", async () => {
+      yes.disabled = no.disabled = true;
+      let sent = false;
+      try { sent = await deliver(draft); } catch { bad("That did not reach the server, so nothing was sent. Try again."); }
+      if (sent) { acts.remove(); q.focus({ preventScroll: true }); } else yes.disabled = no.disabled = false;
+    });
+    no.addEventListener("click", () => { p.remove(); say("Message cancelled"); q.focus({ preventScroll: true }); });
+  }
   async function command(text) {
     const [, typed, rest] = text.match(/^\/(\S*)\s*([^]*)$/), name = typed.toLowerCase(), arg = rest.trim().toLowerCase();
     const c = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : null;
@@ -385,10 +404,10 @@
     status.textContent = "Waiting for an answer";
     const stop = scramble(text);
     experience(true);
-    let words = DOWN, ok = false;
+    let words = DOWN, ok = false, draft;
     try {
       const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
-      words = (await res.json()).answer || DOWN;
+      ({ answer: words = DOWN, draft } = await res.json());
       ok = res.ok;
     } catch { /* the visitor sees DOWN */ }
     stop();
@@ -397,6 +416,7 @@
     reply.dataset.state = ok ? "typing" : "error";
     await type(text, words);
     reply.dataset.state = ok ? "done" : "error";
+    if (ok && draft) offer(draft);
     busy = ask.disabled = false;
     experience(false);
   }

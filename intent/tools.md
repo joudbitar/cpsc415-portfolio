@@ -47,3 +47,11 @@ The resume lives in `resume.json`, copied from my resume without my phone number
 Not in scope: judging seniority, quoting prices or availability, and anything the resume does not say.
 
 **Approved by:** Joud Bitar, 2026-11-16
+
+## Addendum, 2026-12-14: a third tool, `message_joud(message)`
+
+Joud's request, in his words: "i want the model to be able to message me when someone asks to send me a message, rate limited and stuff".
+
+The chatbot drafts the visitor's message and the page shows it with a Send button. The message is saved when the visitor presses Send. This keeps the rule above that a side effect never runs on the model's request alone.
+
+The wording of this addendum and the Send button were the agent's. Joud has not approved them separately.
