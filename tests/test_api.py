@@ -1,5 +1,8 @@
 """No-key tests for the site's route: what it refuses, what it hides, and what the visitor sees when the model fails."""
+import http.client
+import http.server
 import json
+import threading
 
 import pytest
 
@@ -34,8 +37,9 @@ def test_a_long_body_never_reaches_the_model(model):
     assert post({"question": "x" * 5000})[0] == 413 and model == []
 
 
-def test_another_site_is_refused(model):
-    assert post({"question": "hi"}, origin="https://joudbitar.com.evil.example")[0] == 403 and model == []
+@pytest.mark.parametrize("origin", ["https://joudbitar.com.evil.example", "null", "http://[", "https://"])
+def test_another_site_is_refused(origin, model):
+    assert post({"question": "hi"}, origin=origin)[0] == 403 and model == []
 
 
 def test_the_eleventh_question_in_a_minute_is_refused(model):
@@ -59,3 +63,16 @@ def test_an_unsupported_claim_is_withheld(monkeypatch):
     bad = {**OK, "answer": "He pushed deadbee1.", "check": {"supported": False, "unsupported": ["commit"]}}
     monkeypatch.setattr(chat.chatbot, "answer", lambda q: bad)
     assert post({"question": "hi"}) == (200, {"answer": chat.UNSUPPORTED})
+
+
+def test_the_handler_over_http(model):
+    server = http.server.HTTPServer(("127.0.0.1", 0), chat.handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        c = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+        c.request("POST", "/api/chat", json.dumps({"question": "What is TrayPal?"}), {"Origin": "https://www.joudbitar.com"})
+        r = c.getresponse()
+        assert r.status == 200 and r.getheader("Cache-Control") == "no-store"
+        assert json.loads(r.read()) == {"answer": OK["answer"]} and model == ["What is TrayPal?"]
+    finally:
+        server.shutdown()

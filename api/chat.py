@@ -38,8 +38,12 @@ def allowed_origin(origin: str | None) -> bool:
     credit limit are what stop a script."""
     if not origin:
         return True
-    return urlsplit(origin).hostname in ORIGINS | {os.environ.get("VERCEL_URL"),
-                                                   os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")}
+    try:
+        host = urlsplit(origin).hostname
+    except ValueError:
+        return False
+    ours = {os.environ.get("VERCEL_URL"), os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")} | ORIGINS
+    return host is not None and host in ours
 
 
 def respond(raw: bytes, origin: str | None, address: str) -> tuple[int, dict]:

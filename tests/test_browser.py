@@ -19,7 +19,9 @@ def test_the_page_answers_and_the_key_never_reaches_the_browser():
         requests = []
         page.on("request", lambda r: requests.append((r.url, r.headers.get("authorization"))))
         page.goto(URL)
-        source = page.content()
+        if page.locator(".block").count():                                           # the corner widget starts closed
+            page.click(".block")
+        source = page.content() + page.request.get(URL.rstrip("/").removesuffix("/ask") + "/ask/widget.js").text()
         page.fill("#q", "How many years of Kubernetes experience does Joud have?")
         page.click("#ask")
         page.wait_for_selector(".a:not([data-state=waiting])", timeout=90_000)
