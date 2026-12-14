@@ -69,6 +69,15 @@ def test_the_command_list_completes_and_the_up_arrow_recalls(page):
     assert page.input_value("#q") == "/weather snow"
 
 
+def test_a_page_wide_shortcut_can_tell_the_visitor_is_typing(page):
+    """The Vercel toolbar opened on "c" while typing: a shadow root hid the input from it."""
+    page.evaluate("""() => { window.seen = []; window.addEventListener("keydown",
+        (e) => seen.push([e.target.tagName, document.activeElement.tagName]), true); }""")
+    page.focus("#q")
+    page.keyboard.type("c")
+    assert page.evaluate("seen") == [["INPUT", "INPUT"]] and page.input_value("#q") == "c"
+
+
 def test_sound_command_starts_mutes_and_is_remembered(page):
     page.evaluate("""() => { window.started = 0; const start = AudioScheduledSourceNode.prototype.start;
         for (const C of [OscillatorNode, AudioBufferSourceNode]) { const own = C.prototype.start ?? start;

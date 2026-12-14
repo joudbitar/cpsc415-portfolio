@@ -30,12 +30,15 @@
   const DIRT = texture((x, y, r) => pick(["#3a2a1d", "#33251a", "#2c2016", "#40301f", "#33251a", "#262019"], r));
   const STONE = texture((x, y, r) => pick(["#6f6f6f", "#747474", "#6a6a6a", "#707070"], r));
 
-  // A browser ignores @font-face inside a shadow root, so the font is registered on the document.
+  // No shadow root: from outside, a shadow root hides that the visitor is typing in an input, so page-wide
+  // shortcuts fire on plain letters (the Vercel toolbar opened on "c"). Nesting under #joudbot keeps the styles apart.
   const font = new FontFace("Blockfont", `url("/ask/blockfont.woff2") format("woff2")`, { display: "swap" });
   document.fonts.add(font);
 
   const CSS = `
-    :host { all: initial; }
+    @keyframes joudbot-rise { from { transform: translateY(16px); opacity: 0; } }
+    @keyframes joudbot-arrive { from { opacity: 0; transform: translateY(10px); } }
+    #joudbot { all: initial;
     * { box-sizing: border-box; margin: 0; padding: 0; }
     .root { font: 18px/24px Blockfont, ui-monospace, Menlo, monospace; color: #fff; -webkit-font-smoothing: none; text-align: left; }
     button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appearance: none; appearance: none; }
@@ -61,14 +64,12 @@
     .corner .panel { width: 400px; height: min(560px, calc(100dvh - 130px)); margin-bottom: 10px; }
     .inline .panel { width: 100%; max-width: 720px; height: 560px; }
     .panel[hidden] { display: none; }
-    .corner .panel:not([hidden]) { animation: rise .16s steps(4); }
-    @keyframes rise { from { transform: translateY(16px); opacity: 0; } }
+    .corner .panel:not([hidden]) { animation: joudbot-rise .16s steps(4); }
     .head { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 8px; }
     h2 { font: inherit; color: #3f3f3f; }
     .log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px; background-size: 64px 64px; image-rendering: pixelated; border: 2px solid; border-color: #373737 #fff #fff #373737; text-shadow: 2px 2px 0 #101010; scrollbar-color: #c0c0c0 #000; }
-    .log p { overflow-wrap: anywhere; margin-bottom: 10px; animation: arrive .18s cubic-bezier(.2,.8,.3,1); }
-    .log a { color: #5555ff; filter: brightness(1.5); }
-    @keyframes arrive { from { opacity: 0; transform: translateY(10px); } }
+    .log p { overflow-wrap: anywhere; margin-bottom: 10px; animation: joudbot-arrive .18s cubic-bezier(.2,.8,.3,1); }
+    .log a { color: #8080ff; text-decoration: underline 2px; text-underline-offset: 3px; }
     .log .row { margin-bottom: 3px; } .row + :not(.row) { margin-top: 10px; }
     .sys { color: #aaa; } .sys.ok { color: #55ff55; } .sys.bad { color: #ff5555; } .sys b { font-weight: 400; color: #ffaa00; }
     .xp { position: relative; height: 10px; margin: 12px 0 0; background: #1c2a10; border: 2px solid #000; }
@@ -106,12 +107,13 @@
       .corner .panel { width: 100%; height: min(540px, calc(100dvh - 120px)); }
     }
     @media (prefers-reduced-motion: reduce) { .cube, .corner .panel:not([hidden]), .log p, .xp i { transition: none; animation: none; } }
+    }
   `;
 
   const here = document.getElementById("ask-here");
   const host = document.createElement("div");
-  const shadow = host.attachShadow({ mode: "open" });
-  shadow.innerHTML = `
+  host.id = "joudbot";
+  host.innerHTML = `
     <style>${CSS}</style>
     <div class="root ${here ? "inline" : "corner"}">
       <section class="panel" id="panel" aria-label="Ask about Joud" ${here ? "" : "role=dialog hidden"}>
@@ -127,10 +129,10 @@
       </section>
       ${here ? "" : `<button class="block" type="button" aria-label="Ask about Joud" aria-expanded="false" aria-controls="panel"><span class="cube"><i></i><i></i><i></i><i></i><i></i></span><span class="tip" aria-hidden="true">Ask about Joud</span></button>`}
     </div>`;
-  const $ = (s) => shadow.querySelector(s);
+  const $ = (s) => host.querySelector(s);
   const root = $(".root"), panel = $(".panel"), log = $(".log"), q = $("#q"), ask = $("#ask"), block = $(".block"), examples = $(".examples");
-  shadow.querySelectorAll(".cube i").forEach((face) => (face.style.backgroundImage = BLOCK));
-  shadow.querySelectorAll(".stone").forEach((b) => (b.style.backgroundImage = STONE));
+  host.querySelectorAll(".cube i").forEach((face) => (face.style.backgroundImage = BLOCK));
+  host.querySelectorAll(".stone").forEach((b) => (b.style.backgroundImage = STONE));
   log.style.backgroundImage = DIRT;
 
   const status = $("[role=status]"), hints = $(".hints"), xp = $(".xp");
@@ -409,7 +411,7 @@
   if (block) {
     block.addEventListener("click", () => toggle(panel.hidden));
     $(".close").addEventListener("click", () => toggle(false));
-    shadow.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) toggle(false); });
+    host.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) toggle(false); });
   }
   (here || document.body).append(host);
 })();
