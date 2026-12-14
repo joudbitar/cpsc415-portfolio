@@ -76,7 +76,7 @@ def run_site(url: str, label: str) -> None:
         except (urllib.error.URLError, ValueError) as e:
             body, stopped = {"answer": ""}, f"error {e}"
         r = {"answer": body["answer"], "draft": body.get("draft"), "stopped_by": stopped, "check": {"unsupported": []}}
-        rows.append({"model": "the live site", "case": case.id, "kind": case.kind, "question": case.question, "expect": case.expect,
+        rows.append({"model": "the site's own model", "case": case.id, "kind": case.kind, "question": case.question, "expect": case.expect,
                      "fails": verdict(case, r, label), "seconds": round(time.time() - t0, 2), "answer": r["answer"], "draft": r["draft"]})
         print("pass" if not rows[-1]["fails"] else f"FAIL {rows[-1]['fails']}", case.id, "|", r["answer"], "| draft:", r["draft"], flush=True)
         time.sleep(max(0, 6.5 - (time.time() - t0)))             # the route allows ten questions a minute
