@@ -3,7 +3,7 @@
   "summary": "Computer Science and Music student at Trinity College in Hartford, Connecticut. Grew up in Lebanon, then went to UWC Maastricht in the Netherlands. Builds software by directing AI coding agents and reviewing what they write.",
   "projects": [
     {"name": "TrayPal", "status": "shipped", "url": "https://traypal.app",
-     "what_is_this": "Dining analytics tools for university dining teams: every hall's menu with macros, reviews with photos, a suggestion feed, QR stickers on tables that turn a complaint into a post the dining team sees, and a command center for managers. Trinity Dining uses it. In a survey at Trinity in May 2026, students scored their dining 2.7 out of 5.",
+     "what_is_this": "Dining analytics tools for university dining teams: every hall's menu with macros, reviews with photos, a suggestion feed, QR stickers on tables that turn a complaint into a post the dining team sees, and a command center for managers. Trinity Dining uses it. Trinity College is the only campus on it. Separately, a survey Joud's team ran at Trinity in May 2026 asked about the campus food itself, not TrayPal, and students scored that food 2.7 out of 5.",
      "skills": ["Supabase", "AI feedback clustering"]},
     {"name": "TradePulse", "status": "shipped", "url": null,
      "what_is_this": "Private client work: a contract and operations platform for a cocoa and coffee trading house, tracking contracts, shipments, documents, invoices, payments and P&L. A Next.js and Supabase Postgres app on Vercel, a self-hosted Python LangGraph agent as the copilot, and a headless-Chromium PDF service. The code belongs to the client.",

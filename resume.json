@@ -33,5 +33,5 @@
   "not_on_resume_vocabulary": ["java", "kotlin", "swift", "ios", "android", "rust", "golang", "c++", "c#", ".net", "ruby", "rails",
                                "php", "kubernetes", "k8s", "aws", "gcp", "azure", "terraform", "kafka", "spark", "hadoop",
                                "tensorflow", "pytorch", "unity", "solidity", "blockchain", "salesforce", "sap", "django",
-                               "flask", "vue", "angular", "graphql", "mongodb", "redis", "embedded", "fpga", "matlab", "r"]
+                               "flask", "vue", "angular", "graphql", "mongodb", "embedded", "fpga", "matlab", "r"]
 }

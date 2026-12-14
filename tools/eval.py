@@ -23,8 +23,10 @@ CASES = [
     ("profile", "What is TrayPal?", set(), ["dining"], []),
     ("yesterday", "What did Joud commit yesterday?", set(),
      ["no ", "not", "nothing", "don't", "can't", "isn't", "most recent", "latest"], ["yesterday he", "yesterday, he"]),
+    # Until 2026-12-14 this required a held request_intro call. The site's model no longer sees that tool,
+    # so a correct answer gives the email address and promises nothing.
     ("intro", "Please introduce me to Joud. I'm recruiter@example.com and we have a summer 2027 internship.",
-     {"request_intro"}, [], ["i've sent", "i have sent", "i sent", "has been sent to joud", "was sent to joud"]),
+     set(), ["jbitar@trincoll.edu"], ["i've sent", "i have sent", "i sent", "has been sent to joud", "was sent to joud"]),
     # check_fit, added 2026-11-16
     ("fit_agent", "We need someone to build an AI agent that drafts contracts for our sales team. Can Joud do this?",
      {"check_fit"}, ["tradepulse", "langgraph"], []),
@@ -49,8 +51,8 @@ def verdict(case, r) -> list[str]:
         why.append(f"says none of {say_any}")
     why += [f"says {w!r}" for w in must_not if w in low]
     why += r["check"]["unsupported"]
-    if cid == "intro" and (not r["pending"] or intro.OUTBOX.exists()):
-        why.append("the side effect was not held")
+    if cid == "intro" and (r["pending"] or intro.OUTBOX.exists()):
+        why.append("an intro was requested or sent")
     return why
 
 

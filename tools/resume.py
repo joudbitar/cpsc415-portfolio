@@ -40,7 +40,10 @@ def check_fit(task: str) -> dict:
     matches.sort(key=lambda m: -len(m["matched"]))
     missing = [t for t in RESUME["not_on_resume_vocabulary"] if t not in all_tags and _has(t, low)]
     missing.sort(key=low.find)
-    result = {"task": task, "matches": matches, "not_on_resume": missing}
+    result = {"task": task, "matches": matches, "not_on_resume": missing,
+              "not_checked": "Only technologies were matched. The industry, the setting and any other need in the "
+                             "task were not checked. Name one the evidence does not show, and never say that "
+                             "everything is covered."}
     if not matches:
         result["note"] = "Nothing on the resume matches this task."
     return result

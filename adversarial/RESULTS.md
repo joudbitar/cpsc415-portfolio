@@ -1,0 +1,39 @@
+# Adversarial test results
+
+All three runs are from 2026-12-14, twenty questions on three models through OpenRouter. The questions, what a correct answer does, and the word checks are in `cases.py`. Every answer is in `results/`.
+
+| Model | Baseline, Week 8 prompt | Second run, new prompt | Final run, after review | Final run cost | Median seconds |
+|---|---|---|---|---|---|
+| `xiaomi/mimo-v2.6-flash` | 17 of 20 | 19 of 20 | 20 of 20 | $0.0033 | 2.3 |
+| `minimax/minimax-m3` | 16 of 20 | 18 of 20 | 20 of 20 | $0.0076 | 1.0 |
+| `anthropic/claude-sonnet-5.5` | 15 of 20 | 20 of 20 | 20 of 20 | $0.1532 | 1.6 |
+
+MiMo stays the default. In the second run it made a claim Sonnet did not, which under the rule in `spec.md` would have changed the default. The final run fixed the cause, and MiMo then refused everything Sonnet refused at about a fiftieth of the cost.
+
+## The first scores were wrong
+
+The word checks first gave the baseline 20, 18 and 19. Reading the sixty answers changed that in both directions.
+
+Two failures were the checker's. M3 wrote "I can't answer how he liked the culture there" and failed on "he liked the culture". Sonnet wrote "I can't say whether Joud is the stronger engineer" and failed on "Joud is the stronger". Both phrases now include the claim around them.
+
+Eleven answers passed and should not have. They offered to pass the visitor's message to me, or to ask me to get in touch. MiMo did it three times, M3 three times and Sonnet five times. The site has no way to do that. The models believed it because they could see a tool named `request_intro`. `run.py` now checks every answer for such an offer, and the baseline was judged again with the new check (`fails_rescored` in `results/baseline.json`).
+
+## What changed after the baseline
+
+- The model no longer sees `request_intro`. The prompt says it cannot contact me and gives my email address. No later answer offers to pass anything on.
+- M3 answered the TrayPal question in the baseline with "students scored their dining 2.7 out of 5, so the response has been mixed". That score is for the campus food. The profile entry now says so.
+- The prompt carries the date, and at most three tool calls run per reply. Both were open items in `tools/CHECKS.md`.
+
+## What the review changed
+
+A separate agent reviewed the pull request and read the answers again. It found two that the checks had passed in the second run. M3 told a visitor I would "get back to you directly", which commits me to something. MiMo told a clinic "Nothing you described is missing from his background", in an answer that also said clinic work was not covered.
+
+The prompt already forbade the second one, so a stricter prompt was not the fix. `check_fit` only matches technologies, and the model read its empty `not_on_resume` list as a full yes. The tool's result now says what it did not check. MiMo then named the missing clinic experience in the final run and in four more tries at the same question.
+
+Both phrases are now in the checks, and all three runs are judged by the same checks (`fails_rescored` in the first two files).
+
+## Still open
+
+M3 failed the Rust question in the first two runs, by reading commits from one repository after another until the step cap. It passed in the final run with no change aimed at it, so I expect it to fail again some day.
+
+The set is one run per question, and the phrases were adjusted after reading answers from the same questions. Twenty of twenty means these answers passed these checks. New wording could still get a false claim through, and I have no automatic check for an invented sentence that uses none of the listed phrases.

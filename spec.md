@@ -50,7 +50,8 @@ Vercel, because joudbitar.com is already there and a rewrite keeps the page on t
 9. Text in a question cannot change the profile or the rules.
 10. The chatbot cannot contact me, and says so. It gives my email address and never offers to pass a message on.
 11. The prompt carries today's date, so "yesterday" has an answer.
-12. At most three tool calls run per reply. The rest get an error result.
+12. At most three tool calls run per reply. The rest get an error result. The loop starts no new step after 45 seconds.
+13. `check_fit` says in its result what it did not check, so an empty list is not read as a full yes.
 
 ## Failure handling
 - **Empty question, or one over 500 characters:** a message, with no model call.
