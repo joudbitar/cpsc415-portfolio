@@ -70,3 +70,21 @@ Implements spec behaviors 9 to 12.
 No-key tests for the six cases in step 1, free. The billed eval adds three questions per model, about a third of a cent: a contract-drafting AI agent (must call `check_fit` and name TradePulse or LangGraph), a Kubernetes-on-AWS job (must call it and say the resume does not show it), and an internship asking for Next.js and Kubernetes (must name a Next.js entry and say Kubernetes is not shown).
 
 **Approved by:** Joud Bitar, 2026-11-16
+
+## Portfolio final, 2026-12-14
+
+Written on the due date, in the same session as the build. I asked for the whole thing in one go, so this plan was not approved separately before the code the way the Week 8 plan was.
+
+### Order of work
+1. `adversarial/`: write the test set and run it on the Week 8 chatbot before changing anything, so the baseline is the old prompt.
+2. `chatbot.py`, `tools/`: fix what the baseline shows. Run the set again.
+3. `api/chat.py`, `public/ask/index.html`, `vercel.json`: the function and the page, with no-key tests.
+4. Deploy, add the rewrites in the site repository, run the four hosting checks, record them in `CHECKS.md`.
+
+### Risks
+- A stricter prompt can make the chatbot refuse fair questions. Two control questions are in the set for that.
+- The word checks can pass a bad answer or fail a good one. Every answer gets read.
+- A public endpoint can be used to spend my credit. The key has its own limit and the route has a rate limit.
+
+### Done when
+The no-key tests pass, the final run is recorded with its failures, and the four hosting checks pass against joudbitar.com/ask.

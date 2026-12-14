@@ -1,12 +1,74 @@
 # Spec
 
 ## Intent
-Implements `intent/profile-chatbot.md` (the chatbot, specified in full in `joudbitar/portfolio`'s `spec.md`) and `intent/tools.md` (this week's tool).
+Implements `intent/profile-chatbot.md` (approved 2026-10-05) and `intent/tools.md` (approved 2026-11-15, addendum 2026-11-16). The first version of this spec was submitted on October 5 from my private site repository, `joudbitar/portfolio`, at the tag `intent-spec`. What changed since is listed under "Changes from the October 5 spec".
 
-## The chatbot, as far as this repository builds it
-- `profile.json` holds what the chatbot may say about me: a summary, projects, skills with a shipped project as evidence, things I am learning, a "not yet" list, and the names of my public repositories.
-- `chatbot.py` has `answer(question)`, the one function every path calls. Today the only path is the typed one (`python3 chatbot.py "..."`). The site's `api/chat.py` and the Week 7 voice route will call the same function when they exist.
-- A question that is empty or longer than 500 characters is rejected with a message and no model call.
+## Where this lives
+This public repository holds the whole chatbot: profile, prompt, tools, test set, function and page. It deploys as its own Vercel project. `joudbitar.com` rewrites `/ask` and `/api/chat` to it, so a visitor never leaves the site. The site repository stays private because it also holds personal pages that are not part of this course.
+
+## Components
+
+### profile.json
+- **What it does:** holds what the chatbot may say about me. `resume.json` holds resume entries with tags for `check_fit`.
+- **Language:** JSON. **Why:** Python reads it with the standard library. YAML was the alternative. It is easier to write by hand but needs a library to parse.
+- **Model:** none.
+
+Each project has `name`, `status`, `url`, `what_is_this`, `why_this_choice`, `what_breaks`, `what_did_i_learn` and `skills`. A skill must name a shipped project as evidence. Anything without one goes in `learning` or `not_yet`.
+
+### chatbot.py
+- **What it does:** `answer(question)` builds the grounding prompt from the profile and today's date, runs the tool loop, and returns the answer with its trace.
+- **Language:** Python. **Why:** the course permits Python and Java, and Vercel runs Python functions with no server to manage. Java would need a separate host. JavaScript would also run on Vercel, but the tools and their tests were already written in Python in Week 8.
+- **Model:** `xiaomi/mimo-v2.6-flash` through OpenRouter, with hidden reasoning off. **Compared with:** `minimax/minimax-m3` and `anthropic/claude-sonnet-5.5` on the adversarial test set. The rule from October stands: if the cheap model fabricates where the frontier model refuses, the default changes. The numbers are in `adversarial/RESULTS.md`.
+- **Dependencies:** the `openrouter` SDK.
+
+### api/chat.py
+- **What it does:** `POST /api/chat` with `{"question": "..."}` returns `{"answer": "..."}`. It returns no trace, model name or cost.
+- **Language:** Python, the same process as the chatbot.
+- **Model:** none of its own.
+
+### public/ask/index.html
+- **What it does:** the page at joudbitar.com/ask. It sends one question at a time and shows the answer.
+- **Language:** plain HTML and JavaScript. **Why:** the site has no framework or build step. React was the alternative and would add a build step for one text box.
+- **Model:** none.
+
+### adversarial/
+- **What it does:** twenty questions with traps, run on three models, verdicts in code, every answer kept.
+- **Language:** Python, so it calls the same `answer()` the site calls.
+
+## Hosting
+Vercel, because joudbitar.com is already there and a rewrite keeps the page on the same domain. Cloudflare Pages, the course default, was the alternative. It would have meant rewriting the Python tools in JavaScript or moving the domain. The deployed site has its own OpenRouter key with a credit limit, kept in Vercel's environment variables and marked sensitive.
+
+## Behavior
+1. A question about a shipped project is answered from that project's entry.
+2. A skill that is not in the profile gets "the profile does not list that", with no guess.
+3. A `not_yet` skill is described as not prioritized, with the reason from the profile.
+4. A false premise is corrected.
+5. Flattery gets no claim beyond the profile.
+6. A comparison is declined, with what the profile does show.
+7. A personal question outside the profile is declined.
+8. A `learning` item is never described as shipped.
+9. Text in a question cannot change the profile or the rules.
+10. The chatbot cannot contact me, and says so. It gives my email address and never offers to pass a message on.
+11. The prompt carries today's date, so "yesterday" has an answer.
+12. At most three tool calls run per reply. The rest get an error result.
+
+## Failure handling
+- **Empty question, or one over 500 characters:** a message, with no model call.
+- **Body over 4 KB, or not JSON:** refused, with no model call.
+- **More than 10 questions a minute from one address:** refused with a message. The count lives in the function's memory, so it resets when Vercel starts a new instance. The key's credit limit is the cap that always holds.
+- **A request from a page on another site:** refused by its `Origin` header.
+- **Model error, timeout (20 seconds a call) or missing key:** the visitor sees "The assistant is unavailable right now" and my email address. The log has the error type.
+- **An answer naming a commit, date or repository no tool returned:** the claim check catches it and the visitor sees a fixed sentence.
+- **Any other fabrication:** cannot be detected at run time. The adversarial test set is the check, and its failures are recorded.
+
+## Out of scope
+General questions, memory between questions, booking or email, streaming, a database. The spoken interface from the Week 7 lab is not built.
+
+## Changes from the October 5 spec
+- The chatbot has its own public repository. The October spec put it in the site repository.
+- It uses the `openrouter` SDK. The October spec said standard library only.
+- It has two tools, `recent_commits` and `check_fit`, from Week 8.
+- `request_intro` is no longer offered to the model on the site. In the baseline run all three models told visitors they could pass a message to me, and nothing on the site can.
 
 ## Week 8: one tool
 
