@@ -87,6 +87,19 @@ def test_a_draft_is_sent_only_when_the_visitor_presses_send(page):
         assert page.locator(".acts").count() == 0
     assert sent == ["Hi <b>Joud</b>, Sara here"]
 
+def test_an_answer_is_drawn_in_color_and_never_as_codes_or_html(page):
+    if not os.environ.get("LOCAL"):
+        pytest.skip("the answer is a fixture")
+    asked = []
+    page.route("**/api/chat", lambda r: asked.append(r.request.post_data_json)
+               or r.fulfill(json={"answer": "§aYep!§r He built §6TrayPal§r. <b>§bNext.js"}))
+    run(page, "What did he build?")
+    page.wait_for_selector(".a[data-state=done]")
+    assert asked == [{"question": "What did he build?", "colors": True}]
+    assert page.inner_text(".a") == "<Joudbot> Yep! He built TrayPal. <b>Next.js" == "<Joudbot> " + page.inner_text("[role=status]")
+    assert page.evaluate("getComputedStyle(document.querySelector('.a .c6')).color") == "rgb(255, 170, 0)"
+    assert page.locator(".a .c6").inner_text() == "TrayPal" and page.locator(".a b").count() == 0
+
 
 def test_the_command_list_completes_and_the_up_arrow_recalls(page):
     page.fill("#q", "/w")

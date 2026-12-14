@@ -85,6 +85,10 @@
     .note { font-size: 12px; line-height: 14px; color: #3f3f3f; margin: 8px 2px 0; }
     .you { color: #fff; } .who { color: #ffff55; } .you .who { color: #55ffff; }
     .a { white-space: pre-line; }
+    /* the game's chat colors; its shadow is the same color at a quarter of the brightness */
+    .c6 { color: #ffaa00; text-shadow: 2px 2px 0 #2a2a00; } .ca { color: #55ff55; text-shadow: 2px 2px 0 #153f15; }
+    .cb { color: #55ffff; text-shadow: 2px 2px 0 #153f3f; } .cc { color: #ff5555; text-shadow: 2px 2px 0 #3f1515; }
+    .cd { color: #ff55ff; text-shadow: 2px 2px 0 #3f153f; } .ce { color: #ffff55; text-shadow: 2px 2px 0 #3f3f15; }
     .a[data-state=error] .words { color: #ff5555; }
     .stone { background-size: 32px 32px; image-rendering: pixelated; border: 2px solid #000; box-shadow: inset 2px 2px 0 #ffffff66, inset -2px -4px 0 #00000066; padding: 6px 12px 9px; text-shadow: 2px 2px 0 #3f3f3f; }
     .stone:hover:not(:disabled) { background-color: #7c8ccc; background-blend-mode: screen; color: #ffffa0; }
@@ -170,18 +174,23 @@
     const t = setInterval(tick, 50);
     return () => clearInterval(t);
   }
+  // "§6TrayPal§r is" -> [["6", "TrayPal"], ["r", " is"]]
+  const paint = (words) => ("§r" + words).split("§").slice(1).map((s) => [s[0], s.slice(1)]).filter(([, t]) => t);
   // type the answer out, about 120 characters a second, never longer than 2.5 seconds
   function type(el, words) {
-    if (still.matches || document.hidden) { el.textContent = words; down(); return Promise.resolve(); }
-    const chars = [...words], speed = Math.max(0.12, chars.length / 2500), start = performance.now();
+    const runs = paint(words).map(([code, t]) => { const e = span(`c${code}`, ""); return { e, chars: [...t] }; });
+    const total = runs.reduce((n, r) => n + r.chars.length, 0);
+    const show = (n) => { for (const { e, chars } of runs) { const t = chars.slice(0, Math.max(0, n)).join(""); if (e.textContent !== t) e.textContent = t; n -= chars.length; } down(); };
+    el.replaceChildren(...runs.map((r) => r.e));
+    if (still.matches || document.hidden) { show(total); return Promise.resolve(); }
+    const speed = Math.max(0.12, total / 2500), start = performance.now();
     return new Promise((done) => {
-      const finish = () => { el.textContent = words; down(); done(); };
+      const finish = () => { show(total); done(); };
       const hidden = setTimeout(finish, 4000);                 // a background tab stops animation frames
       requestAnimationFrame(function step(now) {
         const n = Math.max(1, Math.floor((now - start) * speed));
-        if (n >= chars.length) { clearTimeout(hidden); return finish(); }
-        el.textContent = chars.slice(0, n).join("");
-        down();
+        if (n >= total) { clearTimeout(hidden); return finish(); }
+        show(n);
         requestAnimationFrame(step);
       });
     });
@@ -406,13 +415,13 @@
     experience(true);
     let words = DOWN, ok = false, draft;
     try {
-      const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
+      const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, colors: true }) });
       ({ answer: words = DOWN, draft } = await res.json());
       ok = res.ok;
     } catch { /* the visitor sees DOWN */ }
     stop();
     play(ok ? "pop" : "bass");
-    status.textContent = words;
+    status.textContent = paint(words).map(([, t]) => t).join("");
     reply.dataset.state = ok ? "typing" : "error";
     await type(text, words);
     reply.dataset.state = ok ? "done" : "error";

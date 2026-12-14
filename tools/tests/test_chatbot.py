@@ -85,3 +85,7 @@ def test_nothing_the_model_reads_dates_tradepulse():
     assert entry["dates"] == ""
     project = next(p for p in chatbot.PROFILE["projects"] if p["name"] == "TradePulse")
     assert "202" not in json.dumps(project)
+
+
+def test_a_color_code_does_not_hide_an_invented_commit():
+    assert not check_answer("He pushed §bdeadbee1§r.", [])["supported"]
