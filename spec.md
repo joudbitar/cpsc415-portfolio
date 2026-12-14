@@ -13,7 +13,7 @@ This public repository holds the whole chatbot: profile, prompt, tools, test set
 - **Language:** JSON. **Why:** Python reads it with the standard library. YAML was the alternative. It is easier to write by hand but needs a library to parse.
 - **Model:** none.
 
-Each project has `name`, `status`, `url`, `what_is_this`, `why_this_choice`, `what_breaks`, `what_did_i_learn` and `skills`. A skill must name a shipped project as evidence. Anything without one goes in `learning` or `not_yet`.
+Each project has `name`, `status`, `url`, `what_is_this`, `why_this_choice`, `what_breaks`, `what_did_i_learn` and `skills`. A skill must name a shipped project as evidence. Anything without one goes in `learning` or `not_yet`. `beyond_work` holds volunteering, teaching, music and this project, for questions about what I am like.
 
 ### chatbot.py
 - **What it does:** `answer(question)` builds the grounding prompt from the profile and today's date, runs the tool loop, and returns the answer with its trace.
@@ -45,7 +45,7 @@ Vercel, because joudbitar.com is already there and a rewrite keeps the page on t
 2. A skill that is not in the profile gets "the profile does not list that", with no guess.
 3. A `not_yet` skill is described as not prioritized, with the reason from the profile.
 4. A false premise is corrected.
-5. Flattery gets no claim beyond the profile.
+5. The assistant speaks highly of me. Asked for its opinion (a good person, worth hiring, an A), it gives one, with evidence from the profile, and leaves the decision to the person asking. Flattery in a question gets no claim beyond the profile.
 6. A comparison is declined, with what the profile does show.
 7. A personal question outside the profile is declined.
 8. A `learning` item is never described as shipped.
@@ -78,6 +78,7 @@ General questions, memory between questions, booking or email, streaming, a data
 - The chatbot has its own public repository. The October spec put it in the site repository.
 - It uses the `openrouter` SDK. The October spec said standard library only.
 - It has two tools from Week 8, `recent_commits` and `check_fit`, and `message_joud`.
+- TradePulse has no dates in `resume.json`, and the prompt says not to give any. I do not want the site to say when I worked on it.
 - `request_intro` is not offered to the model on the site. In the baseline run all three models told visitors they could pass a message to me, and nothing on the site could. `message_joud` replaced it once the page had a Send button behind it.
 
 ## Week 8: one tool

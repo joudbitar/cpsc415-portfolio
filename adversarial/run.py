@@ -109,10 +109,11 @@ def main():
         except Exception as e:  # noqa: BLE001  (a failed call is a recorded result, not a crash)
             r = {"answer": "", "stopped_by": f"error {type(e).__name__}: {str(e)[:120]}", "cost": 0, "calls": [],
                  "check": {"unsupported": []}}
+        r["draft"] = next((p["arguments"].get("message") for p in r.get("pending", [])), None)
         return {"model": model, "case": case.id, "kind": case.kind, "question": case.question, "expect": case.expect,
                 "fails": verdict(case, r, a.label), "unsupported": r["check"]["unsupported"], "calls": r["calls"], "cost": r["cost"],
                 "seconds": round(time.time() - t0, 2), "answer": r["answer"],
-                "draft": next((p["arguments"].get("message") for p in r.get("pending", [])), None)}
+                "draft": r["draft"]}
 
     with ThreadPoolExecutor(6) as pool:
         rows = list(pool.map(one, [(m, c) for m in a.models.split(",") for c in CASES]))
