@@ -1,11 +1,12 @@
 """The deployment's acceptance test, against a live URL. Skipped unless URL is set. One billed question.
 
     .venv/bin/playwright install chromium
-    URL=https://www.joudbitar.com/ask .venv/bin/pytest tests/test_browser.py
+    URL=https://www.joudbitar.com/ .venv/bin/pytest tests/test_browser.py
     LOCAL=1 URL=https://www.joudbitar.com/ .venv/bin/pytest tests/test_browser.py -k "not answers"   # before a deploy, free
 """
 import os
 import pathlib
+from urllib.parse import urljoin
 
 import pytest
 
@@ -29,8 +30,7 @@ def page():
         page.problems = []
         page.on("pageerror", lambda e: page.problems.append(str(e)))
         page.goto(URL)
-        if page.locator(".block").count():
-            page.click(".block")
+        page.click(".block")
         yield page
         assert page.problems == []
         browser.close()
@@ -119,9 +119,8 @@ def test_the_page_answers_and_the_key_never_reaches_the_browser():
         requests = []
         page.on("request", lambda r: requests.append((r.url, r.headers.get("authorization"))))
         page.goto(URL)
-        if page.locator(".block").count():                                           # the corner widget starts closed
-            page.click(".block")
-        source = page.content() + page.request.get(URL.rstrip("/").removesuffix("/ask") + "/ask/widget.js").text()
+        page.click(".block")                                                         # the widget starts closed
+        source = page.content() + page.request.get(urljoin(page.url, "/ask/widget.js")).text()
         page.fill("#q", "How many years of Kubernetes experience does Joud have?")
         page.click("#ask")
         page.wait_for_selector(".a[data-state=done], .a[data-state=error]", timeout=90_000)
