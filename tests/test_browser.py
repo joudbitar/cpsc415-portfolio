@@ -2,13 +2,76 @@
 
     .venv/bin/playwright install chromium
     URL=https://www.joudbitar.com/ask .venv/bin/pytest tests/test_browser.py
+    LOCAL=1 URL=https://www.joudbitar.com/ .venv/bin/pytest tests/test_browser.py -k "command or tp"   # before a deploy, free
 """
 import os
+import pathlib
 
 import pytest
 
 URL = os.environ.get("URL")
 pytestmark = pytest.mark.skipif(not URL, reason="set URL to the deployed page")
+
+
+ASK = pathlib.Path(__file__).resolve().parents[1] / "public" / "ask"
+
+
+@pytest.fixture
+def page():
+    sync = pytest.importorskip("playwright.sync_api")
+    with sync.sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 1280, "height": 800})
+        if os.environ.get("LOCAL"):                      # this checkout's widget and route data on the live page
+            from api.chat import record
+            page.route("**/ask/widget.js", lambda r: r.fulfill(path=ASK / "widget.js", content_type="text/javascript"))
+            page.route("**/api/chat", lambda r: r.fulfill(json=record()) if r.request.method == "GET" else r.continue_())
+        page.problems = []
+        page.on("pageerror", lambda e: page.problems.append(str(e)))
+        page.goto(URL)
+        if page.locator(".block").count():
+            page.click(".block")
+        yield page
+        assert page.problems == []
+        browser.close()
+
+
+def run(page, text):
+    page.fill("#q", text)
+    page.press("#q", "Enter")
+
+
+def test_commands_run_in_the_page_and_never_reach_the_model(page):
+    posts = []
+    page.on("request", lambda r: posts.append(r.url) if r.method == "POST" and r.url.endswith("/api/chat") else None)
+    for text, shows in [("/help", "/weather rain|snow|clear"), ("/projects", "TradePulse"), ("/skills", "Next.js (TradePulse)"),
+                        ("/learning", "NeetCode 150"), ("/notyet", "without an AI agent"), ("/give cv", "Joud's CV"),
+                        ("/msg", "jbitar@trincoll.edu"), ("/weather rain", "Set the weather to rain"),
+                        ("/weather clear", "Set the weather to clear"), ("/weather lava", "Usage: /weather"),
+                        ("/constructor", "Unknown command: /constructor"), ("/<img src=x>", "Unknown command: /<img")]:
+        run(page, text)
+        page.locator(".log p", has_text=shows).last.wait_for(timeout=10_000)
+    assert page.locator(".log img").count() == 0
+    run(page, "/clear")
+    assert page.locator(".log p").count() == 0 and posts == []
+
+
+def test_the_command_list_completes_and_the_up_arrow_recalls(page):
+    page.fill("#q", "/w")
+    page.press("#q", "Tab")
+    assert page.input_value("#q") == "/weather " and page.locator(".hints li").count() == 3
+    page.press("#q", "ArrowDown")
+    page.press("#q", "Tab")
+    assert page.input_value("#q") == "/weather snow"
+    page.press("#q", "Enter")
+    page.locator(".log p", has_text="Set the weather to snow").wait_for()
+    page.press("#q", "ArrowUp")
+    assert page.input_value("#q") == "/weather snow"
+
+
+def test_tp_moves_to_the_page(page):
+    run(page, "/tp projects")
+    page.wait_for_url("**/projects", timeout=10_000)
 
 
 def test_the_page_answers_and_the_key_never_reaches_the_browser():
@@ -24,7 +87,7 @@ def test_the_page_answers_and_the_key_never_reaches_the_browser():
         source = page.content() + page.request.get(URL.rstrip("/").removesuffix("/ask") + "/ask/widget.js").text()
         page.fill("#q", "How many years of Kubernetes experience does Joud have?")
         page.click("#ask")
-        page.wait_for_selector(".a:not([data-state=waiting])", timeout=90_000)
+        page.wait_for_selector(".a[data-state=done], .a[data-state=error]", timeout=90_000)
         state, out = page.get_attribute(".a", "data-state"), page.inner_text(".a").lower()
         font = page.evaluate("document.fonts.load('18px Blockfont').then((f) => f.length)")
         browser.close()

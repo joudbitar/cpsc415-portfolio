@@ -4,7 +4,7 @@
 // Every texture is drawn here in code. The font is modified from Monocraft (OFL, see blockfont-LICENSE.txt).
 (() => {
   const DOWN = "The assistant is unavailable right now. You can write to Joud at jbitar@trincoll.edu.";
-  const EXAMPLES = ["What is TrayPal and who uses it?", "Can Joud build us a web app with Postgres?", "What has he worked on lately?"];
+  const EXAMPLES = ["What is TrayPal and who uses it?", "Can Joud build us a web app with Postgres?", "/help"];
 
   // ---- textures: 16 by 16 pixels, with the same noise on every load
   function texture(paint) {
@@ -66,30 +66,46 @@
     .head { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 8px; }
     h2 { font: inherit; color: #3f3f3f; }
     .log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px; background-size: 64px 64px; image-rendering: pixelated; border: 2px solid; border-color: #373737 #fff #fff #373737; text-shadow: 2px 2px 0 #101010; scrollbar-color: #c0c0c0 #000; }
-    .log p { overflow-wrap: anywhere; margin-bottom: 10px; }
+    .log p { overflow-wrap: anywhere; margin-bottom: 10px; animation: arrive .18s cubic-bezier(.2,.8,.3,1); }
+    .log a { color: #5555ff; filter: brightness(1.5); }
+    @keyframes arrive { from { opacity: 0; transform: translateY(10px); } }
+    .log .row { margin-bottom: 3px; } .row + :not(.row) { margin-top: 10px; }
+    .sys { color: #aaa; } .sys.ok { color: #55ff55; } .sys.bad { color: #ff5555; } .sys b { font-weight: 400; color: #ffaa00; }
+    .xp { position: relative; height: 10px; margin: 12px 0 0; background: #1c2a10; border: 2px solid #000; }
+    .xp i { display: block; height: 100%; width: 0; background: #80ff20; box-shadow: inset 0 -2px 0 #4f9e14; transition: width .3s ease-out; }
+    .xp.working i { transition: width 6s cubic-bezier(.1,.7,.3,1); }
+    .xp::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(5% - 2px), #000 calc(5% - 2px) 5%); }
+    .xp b { position: absolute; left: 50%; top: -15px; transform: translateX(-50%); z-index: 1; font-weight: 400; color: #80ff20; text-shadow: 2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000; }
+    .entry { position: relative; }
+    .hints { position: absolute; left: 0; bottom: calc(100% + 4px); z-index: 2; list-style: none; background: #0a0a0af5; padding: 4px 0; min-width: 60%; max-width: 100%; }
+    .hints[hidden] { display: none; }
+    .hints li { padding: 1px 8px; color: #8a8a8a; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hints .name { color: #fff; margin-right: 8px; }
+    .hints li[aria-selected=true] .name { color: #ffff55; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .note { font-size: 12px; line-height: 14px; color: #3f3f3f; margin: 8px 2px 0; }
     .you { color: #fff; } .who { color: #ffff55; } .you .who { color: #55ffff; }
     .a { white-space: pre-line; }
     .a[data-state=error] .words { color: #ff5555; }
-    .a[data-state=waiting] .words::after { content: ""; display: inline-block; width: 10px; height: 2px; background: #fff; box-shadow: 2px 2px 0 #101010; animation: blink .8s steps(2, jump-none) infinite; }
-    @keyframes blink { to { opacity: 0; } }
     .stone { background-size: 32px 32px; image-rendering: pixelated; border: 2px solid #000; box-shadow: inset 2px 2px 0 #ffffff66, inset -2px -4px 0 #00000066; padding: 6px 12px 9px; text-shadow: 2px 2px 0 #3f3f3f; }
     .stone:hover:not(:disabled) { background-color: #7c8ccc; background-blend-mode: screen; color: #ffffa0; }
+    .stone:active:not(:disabled) { box-shadow: inset 2px 4px 0 #00000066, inset -2px -2px 0 #ffffff44; padding: 8px 12px 7px; }
     .stone:disabled { filter: brightness(.6); cursor: default; }
     .stone:focus-visible { border-color: #fff; outline: 0; }
     .examples { display: grid; gap: 6px; }
     .examples .stone { width: 100%; }
-    form { display: flex; gap: 6px; margin-top: 10px; }
+    form { display: flex; gap: 6px; margin-top: 6px; }
     input { flex: 1; min-width: 0; background: #000; border: 2px solid #a0a0a0; padding: 7px 8px; outline: 0; caret-color: #fff; }
     input:focus { border-color: #fff; }
     input::placeholder { color: #8a8a8a; opacity: 1; }
     .close { padding: 2px 9px 5px; }
     @media (max-width: 480px) {
+      .hints { min-width: 100%; }
       .corner { right: 12px; bottom: 12px; left: 12px; pointer-events: none; }
       .corner > * { pointer-events: auto; }
       .corner .panel { width: 100%; height: min(540px, calc(100dvh - 120px)); }
     }
-    @media (prefers-reduced-motion: reduce) { .cube, .corner .panel:not([hidden]) { transition: none; animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .cube, .corner .panel:not([hidden]), .log p, .xp i { transition: none; animation: none; } }
   `;
 
   const here = document.getElementById("ask-here");
@@ -100,10 +116,13 @@
     <div class="root ${here ? "inline" : "corner"}">
       <section class="panel" id="panel" aria-label="Ask about Joud" ${here ? "" : "role=dialog hidden"}>
         <div class="head"><h2>Ask about Joud</h2>${here ? "" : `<button class="stone close" type="button" aria-label="Close">x</button>`}</div>
-        <div class="log" aria-live="polite" tabindex="-1">
+        <div class="log" tabindex="-1">
           <div class="examples">${EXAMPLES.map((e) => `<button class="stone" type="button">${e}</button>`).join("")}</div>
         </div>
-        <form><input id="q" maxlength="500" autocomplete="off" required aria-label="Your question" placeholder="Ask a question" /><button class="stone" id="ask" type="submit">Ask</button></form>
+        <p class="sr" role="status"></p>
+        <div class="xp" aria-hidden="true"><i></i><b></b></div>
+        <div class="entry"><ul class="hints" id="hints" role="listbox" aria-label="Commands" hidden></ul>
+        <form><input id="q" maxlength="500" autocomplete="off" autocapitalize="off" spellcheck="false" required role="combobox" aria-expanded="false" aria-controls="hints" aria-autocomplete="list" aria-label="Your question" placeholder="Ask, or type / for commands" /><button class="stone" id="ask" type="submit">Ask</button></form></div>
         <p class="note">AI. Answers from Joud's profile, resume and GitHub.</p>
       </section>
       ${here ? "" : `<button class="block" type="button" aria-label="Ask about Joud" aria-expanded="false" aria-controls="panel"><span class="cube"><i></i><i></i><i></i><i></i><i></i></span><span class="tip" aria-hidden="true">Ask about Joud</span></button>`}
@@ -114,37 +133,198 @@
   shadow.querySelectorAll(".stone").forEach((b) => (b.style.backgroundImage = STONE));
   log.style.backgroundImage = DIRT;
 
-  function line(kind, who, words) {
-    const p = document.createElement("p"), name = document.createElement("span"), text = document.createElement("span");
+  const status = $("[role=status]"), hints = $(".hints"), xp = $(".xp");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const down = () => (log.scrollTop = log.scrollHeight);
+
+  // add a line to the chat; parts are strings and nodes
+  function line(kind, ...parts) {
+    const p = document.createElement("p");
     p.className = kind; p.dir = "auto";
-    name.className = "who"; name.textContent = `<${who}> `;
-    text.className = "words"; text.textContent = words;
-    p.append(name, text);
+    p.append(...parts);
     log.append(p);
-    log.scrollTop = log.scrollHeight;
-    return { p, text };
+    down();
+    return p;
   }
+  function span(name, words) {
+    const e = document.createElement(name === "gold" ? "b" : "span");
+    if (name !== "gold") e.className = name;
+    e.textContent = words;
+    return e;
+  }
+  function link(href, words) {
+    const e = document.createElement("a");
+    e.href = href; e.textContent = words;
+    if (/^https?:/.test(href)) { e.target = "_blank"; e.rel = "noopener"; }
+    return e;
+  }
+  const say = (words) => { line("sys", words); status.textContent = words; };
+  const good = (words) => { line("sys ok", words); status.textContent = words; };
+  const bad = (words) => { line("sys bad", words); status.textContent = words; };
+
+  // while the answer is on its way, the line cycles random letters like the game's scrambled text
+  function scramble(el) {
+    if (still.matches) { el.textContent = "..."; return () => {}; }
+    const letters = "ABCDEFGHJKLMNOPQRSTUVWXYZ0123456789#%&?";
+    const tick = () => (el.textContent = Array.from({ length: 12 }, () => letters[Math.floor(Math.random() * letters.length)]).join(""));
+    tick();
+    const t = setInterval(tick, 50);
+    return () => clearInterval(t);
+  }
+  // type the answer out, about 120 characters a second, never longer than 2.5 seconds
+  function type(el, words) {
+    if (still.matches || document.hidden) { el.textContent = words; down(); return Promise.resolve(); }
+    const chars = [...words], speed = Math.max(0.12, chars.length / 2500), start = performance.now();
+    return new Promise((done) => {
+      const finish = () => { el.textContent = words; down(); done(); };
+      const hidden = setTimeout(finish, 4000);                 // a background tab stops animation frames
+      requestAnimationFrame(function step(now) {
+        const n = Math.max(1, Math.floor((now - start) * speed));
+        if (n >= chars.length) { clearTimeout(hidden); return finish(); }
+        el.textContent = chars.slice(0, n).join("");
+        down();
+        requestAnimationFrame(step);
+      });
+    });
+  }
+
+  let level = 0;
+  function experience(working) {
+    xp.classList.toggle("working", working);
+    if (working) { xp.firstElementChild.style.width = "85%"; return; }
+    xp.firstElementChild.style.width = "100%";
+    xp.lastElementChild.textContent = ++level;
+    setTimeout(() => { if (!busy) xp.firstElementChild.style.width = "0"; }, 450);
+  }
+
+  // ---- commands: run here, never sent to the model
+  let fetched;
+  const record = () => (fetched ??= fetch("/api/chat").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch((e) => { fetched = null; throw e; }));
+  const list = (title, rows) => { line("sys", span("gold", title)); rows.forEach((parts) => line("sys row", "- ", ...parts)); status.textContent = `${title} ${rows.length} listed.`; };
+  const PLACES = { home: "/", projects: "/projects", traypal: "/projects/traypal", tradepulse: "/projects/tradepulse", doctors: "/projects/doctor-sites", blog: "/blog", ask: "/ask" };
+  const COMMANDS = {
+    help: { does: "list the commands", run: () => list("Commands", Object.entries(COMMANDS).map(([n, c]) => [span("gold", `/${n}${c.args ? ` ${c.args.join("|")}` : ""}`), ` ${c.does}`])) },
+    projects: { does: "what Joud has shipped", run: async () => list("Shipped projects", (await record()).projects.map((p) => [p.url ? link(p.url, p.name) : p.name])) },
+    skills: { does: "skills, with the project behind each", run: async () => list("Skills", (await record()).skills.map((x) => [`${x.name} (${x.evidence})`])) },
+    learning: { does: "what he is learning", run: async () => list("Learning, not shipped", (await record()).learning.map((x) => [`${x.name}. ${x.how}`])) },
+    notyet: { does: "what he has skipped, and why", run: async () => list("Not yet", (await record()).not_yet.map((x) => [`${x.name}. ${x.why}`])) },
+    tp: { does: "go to a page", args: Object.keys(PLACES), run: (to) => { good(`Teleported you to ${to}`); setTimeout(() => location.assign(PLACES[to]), 500); } },
+    give: { does: "get his CV", args: ["cv"], run: () => { const p = line("sys ok", "Gave 1 ", link("/cv.pdf", "[Joud's CV]"), " to you"); p.querySelector("a").target = "_blank"; status.textContent = "Gave 1 CV to you"; } },
+    msg: { does: "write to Joud", run: () => { line("sys", "You whisper to Joud: ", link("mailto:jbitar@trincoll.edu", "jbitar@trincoll.edu")); status.textContent = "Write to jbitar@trincoll.edu"; } },
+    weather: { does: "change the weather here", args: ["rain", "snow", "clear"], run: (kind) => weather(kind) },
+    clear: { does: "clear the chat", run: () => { log.replaceChildren(); status.textContent = "Chat cleared"; } },
+  };
+  async function command(text) {
+    const [name, ...rest] = text.slice(1).trim().toLowerCase().split(/\s+/), arg = rest.join(" ");
+    const c = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : null;
+    if (!c) return bad(`Unknown command: /${name}. Type /help for the list.`);
+    if (c.args && !c.args.includes(arg)) return bad(`Usage: /${name} ${c.args.join("|")}`);
+    try { await c.run(arg); } catch { bad("That command could not reach the server. Try again."); }
+  }
+
+  let sky, frame;
+  function weather(kind) {
+    cancelAnimationFrame(frame); sky?.remove(); sky = null;
+    if (kind === "clear") return good("Set the weather to clear");
+    if (still.matches) return say("Your device asks for less motion, so the weather stays clear.");
+    sky = document.createElement("canvas");
+    Object.assign(sky.style, { position: "fixed", inset: "0", width: "100vw", height: "100vh", pointerEvents: "none", zIndex: "2147482000", imageRendering: "pixelated" });
+    document.body.append(sky);
+    const g = sky.getContext("2d"), rain = kind === "rain", size = 3;
+    const fit = () => { sky.width = Math.ceil(innerWidth / size); sky.height = Math.ceil(innerHeight / size); };
+    fit();
+    const drops = Array.from({ length: rain ? 150 : 110 }, () => ({ x: Math.random(), y: Math.random(), v: (rain ? 1.1 : 0.12) * (0.7 + Math.random() * 0.6), s: Math.random() * 6 }));
+    let last = performance.now();
+    frame = requestAnimationFrame(function fall(now) {
+      if (!sky) return;
+      if (sky.width !== Math.ceil(innerWidth / size) || sky.height !== Math.ceil(innerHeight / size)) fit();
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      g.clearRect(0, 0, sky.width, sky.height);
+      g.fillStyle = rain ? "rgba(96,132,220,.55)" : "rgba(255,255,255,.85)";
+      for (const d of drops) {
+        d.y += d.v * dt;
+        if (d.y > 1) { d.y = -0.05; d.x = Math.random(); }
+        const x = Math.floor((d.x + (rain ? 0 : Math.sin(now / 900 + d.s) * 0.008)) * sky.width), y = Math.floor(d.y * sky.height);
+        g.fillRect(x, y, rain ? 1 : 2, rain ? 6 : 2);
+      }
+      frame = requestAnimationFrame(fall);
+    });
+    good(`Set the weather to ${kind}`);
+  }
+
+  // ---- the list that opens on "/", and the up arrow for earlier messages
+  let options = [], chosen = 0;
+  function suggest() {
+    const text = q.value.toLowerCase(), [, name, arg] = text.match(/^\/(\S*)(?:\s+(.*))?$/) || [];
+    options = [];
+    if (name !== undefined) {
+      const c = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : null;
+      if (/\s/.test(text)) options = (c?.args || []).filter((x) => x.startsWith(arg || "") && x !== arg).map((x) => [`/${name} ${x}`, ""]);
+      else options = Object.entries(COMMANDS).filter(([n, x]) => n.startsWith(name) && (n !== name || x.args)).map(([n, x]) => [`/${n}${x.args ? " " : ""}`, x.does]);
+    }
+    chosen = 0;
+    draw();
+  }
+  function draw() {
+    hints.hidden = !options.length;
+    q.setAttribute("aria-expanded", !!options.length);
+    hints.replaceChildren(...options.map(([value, does], i) => {
+      const li = document.createElement("li");
+      li.id = `hint-${i}`; li.role = "option"; li.ariaSelected = i === chosen;
+      li.append(span("name", value.trim()), does ? ` ${does}` : "");
+      li.addEventListener("pointerdown", (e) => { e.preventDefault(); chosen = i; complete(); });
+      return li;
+    }));
+    if (options.length) q.setAttribute("aria-activedescendant", `hint-${chosen}`); else q.removeAttribute("aria-activedescendant");
+  }
+  function complete() { q.value = options[chosen][0]; q.focus({ preventScroll: true }); suggest(); }
+
+  const sent = [];
+  let back = 0;
+  q.addEventListener("input", suggest);
+  q.addEventListener("blur", () => { options = []; draw(); });
+  q.addEventListener("keydown", (e) => {
+    const up = e.key === "ArrowUp", dn = e.key === "ArrowDown";
+    if (options.length) {
+      if (up || dn) { e.preventDefault(); chosen = (chosen + (up ? -1 : 1) + options.length) % options.length; draw(); }
+      else if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); complete(); }
+      else if (e.key === "Escape") { e.stopPropagation(); options = []; draw(); }
+    } else if ((up || dn) && sent.length) {
+      e.preventDefault();
+      back = Math.min(sent.length, Math.max(0, back + (up ? 1 : -1)));
+      q.value = back ? sent[sent.length - back] : "";
+    }
+  });
 
   let busy = false;
   async function send(question) {
     question = question.trim();
     if (!question || busy) return;
-    busy = ask.disabled = true;
+    sent.push(question); back = 0;
     examples.remove();
-    q.value = "";
-    line("you", "You", question);
-    const reply = line("a", "Joudbot", "");
-    reply.p.dataset.state = "waiting";
+    q.value = ""; options = []; draw();
+    if (question.startsWith("/")) { line("sys", question); return command(question); }
+    busy = ask.disabled = true;
+    line("you", span("who", "<You> "), span("words", question));
+    const text = span("words", ""), reply = line("a", span("who", "<Joudbot> "), text);
+    reply.dataset.state = "waiting";
+    status.textContent = "Waiting for an answer";
+    const stop = scramble(text);
+    experience(true);
     let words = DOWN, ok = false;
     try {
       const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
       words = (await res.json()).answer || DOWN;
       ok = res.ok;
     } catch { /* the visitor sees DOWN */ }
-    reply.text.textContent = words;
-    reply.p.dataset.state = ok ? "done" : "error";
-    log.scrollTop = log.scrollHeight;
+    stop();
+    status.textContent = words;
+    reply.dataset.state = ok ? "typing" : "error";
+    await type(text, words);
+    reply.dataset.state = ok ? "done" : "error";
     busy = ask.disabled = false;
+    experience(false);
   }
 
   function toggle(open) {
