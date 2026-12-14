@@ -2,7 +2,7 @@
 
     .venv/bin/playwright install chromium
     URL=https://www.joudbitar.com/ask .venv/bin/pytest tests/test_browser.py
-    LOCAL=1 URL=https://www.joudbitar.com/ .venv/bin/pytest tests/test_browser.py -k "command or tp"   # before a deploy, free
+    LOCAL=1 URL=https://www.joudbitar.com/ .venv/bin/pytest tests/test_browser.py -k "not answers"   # before a deploy, free
 """
 import os
 import pathlib
@@ -67,6 +67,24 @@ def test_the_command_list_completes_and_the_up_arrow_recalls(page):
     page.locator(".log p", has_text="Set the weather to snow").wait_for()
     page.press("#q", "ArrowUp")
     assert page.input_value("#q") == "/weather snow"
+
+
+def test_sound_command_starts_mutes_and_is_remembered(page):
+    page.evaluate("""() => { window.started = 0; const start = AudioScheduledSourceNode.prototype.start;
+        for (const C of [OscillatorNode, AudioBufferSourceNode]) { const own = C.prototype.start ?? start;
+            C.prototype.start = function (...a) { window.started++; return own.apply(this, a); }; } }""")
+    run(page, "/projects")
+    page.locator(".log p", has_text="TradePulse").wait_for()
+    assert page.evaluate("started") > 0
+    run(page, "/sound off")
+    page.locator(".log p", has_text="Turned the sounds off").wait_for()
+    quiet = page.evaluate("started")
+    run(page, "/weather rain")
+    page.locator(".log p", has_text="weather to rain").wait_for()
+    assert page.evaluate("started") == quiet and page.evaluate("localStorage.getItem('ask-sound')") == "off"
+    run(page, "/sound on")
+    page.locator(".log p", has_text="Turned the sounds on").wait_for()
+    assert page.evaluate("started") > quiet
 
 
 def test_tp_moves_to_the_page(page):

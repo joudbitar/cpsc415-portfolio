@@ -160,7 +160,7 @@
   }
   const say = (words) => { line("sys", words); status.textContent = words; };
   const good = (words) => { line("sys ok", words); status.textContent = words; };
-  const bad = (words) => { line("sys bad", words); status.textContent = words; };
+  const bad = (words) => { play("bass"); line("sys bad", words); status.textContent = words; };
 
   // while the answer is on its way, the line cycles random letters like the game's scrambled text
   function scramble(el) {
@@ -188,12 +188,71 @@
     });
   }
 
+  // ---- sounds, all generated here: the game's own sound files belong to Mojang
+  let audio, master, rainfall, noiseBuffer, muted = false;
+  try { muted = localStorage.getItem("ask-sound") === "off"; } catch { /* storage blocked: the choice lasts until the page closes */ }
+  function ready() {                                             // browsers allow sound only after a click or a key
+    if (muted) return false;
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return false;
+    if (!audio) {
+      audio = new Audio();
+      master = audio.createGain(); master.gain.value = 0.35; master.connect(audio.destination);
+      noiseBuffer = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
+      const d = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (audio.state === "suspended") audio.resume().catch(() => {});
+    return true;
+  }
+  function tone(type, from, to, length, volume, wait = 0) {
+    const t = audio.currentTime + wait, o = audio.createOscillator(), g = audio.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(from, t);
+    o.frequency.exponentialRampToValueAtTime(to, t + length);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(volume, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    o.connect(g).connect(master);
+    o.start(t); o.stop(t + length + 0.02);
+  }
+  function hiss(frequency, length, volume) {
+    const t = audio.currentTime, n = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+    n.buffer = noiseBuffer; f.type = "bandpass"; f.frequency.value = frequency;
+    g.gain.setValueAtTime(volume, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    n.connect(f).connect(g).connect(master);
+    n.start(t, Math.random()); n.stop(t + length);
+  }
+  const bell = (pitch, wait = 0) => { tone("sine", pitch, pitch, 0.35, 0.4, wait); tone("sine", pitch * 2.76, pitch * 2.76, 0.12, 0.14, wait); };
+  const SOUNDS = {
+    click: () => { hiss(1900, 0.03, 0.9); tone("triangle", 620, 420, 0.045, 0.5); },
+    pop: () => tone("sine", 320 + Math.random() * 80, 860, 0.08, 0.6),
+    ding: () => bell(1100 + Math.random() * 350),
+    level: () => [784, 988, 1175, 1568].forEach((f, i) => bell(f, i * 0.09)),
+    bass: () => { tone("triangle", 98, 92, 0.28, 0.9); tone("square", 98, 92, 0.1, 0.12); },
+    warp: () => { tone("sawtooth", 180, 1300, 0.4, 0.12); tone("sine", 900, 240, 0.4, 0.35); },
+  };
+  const play = (name) => { try { if (ready()) SOUNDS[name](); } catch { /* sound is never worth an error */ } };
+  function rainSound(on) {
+    rainfall?.stop(); rainfall = null;
+    if (!on || !ready()) return;
+    const f = audio.createBiquadFilter(), g = audio.createGain();
+    f.type = "lowpass"; f.frequency.value = 1500; g.gain.value = 0.11;
+    rainfall = audio.createBufferSource();
+    rainfall.buffer = noiseBuffer; rainfall.loop = true;
+    rainfall.connect(f).connect(g).connect(master);
+    rainfall.start();
+  }
+  document.addEventListener("visibilitychange", () => { if (audio) document.hidden ? audio.suspend() : audio.resume().catch(() => {}); });
+
   let level = 0;
   function experience(working) {
     xp.classList.toggle("working", working);
     if (working) { xp.firstElementChild.style.width = "85%"; return; }
     xp.firstElementChild.style.width = "100%";
     xp.lastElementChild.textContent = ++level;
+    play(level % 5 ? "ding" : "level");
     setTimeout(() => { if (!busy) xp.firstElementChild.style.width = "0"; }, 450);
   }
 
@@ -208,9 +267,15 @@
     skills: { does: "skills, with the project behind each", run: async () => list("Skills", (await record()).skills.map((x) => [`${x.name} (${x.evidence})`])) },
     learning: { does: "what he is learning", run: async () => list("Learning, not shipped", (await record()).learning.map((x) => [`${x.name}. ${x.how}`])) },
     notyet: { does: "what he has skipped, and why", run: async () => list("Not yet", (await record()).not_yet.map((x) => [`${x.name}. ${x.why}`])) },
-    tp: { does: "go to a page", args: Object.keys(PLACES), run: (to) => { good(`Teleported you to ${to}`); setTimeout(() => location.assign(PLACES[to]), 500); } },
-    give: { does: "get his CV", args: ["cv"], run: () => { const p = line("sys ok", "Gave 1 ", link("/cv.pdf", "[Joud's CV]"), " to you"); p.querySelector("a").target = "_blank"; status.textContent = "Gave 1 CV to you"; } },
+    tp: { does: "go to a page", args: Object.keys(PLACES), run: (to) => { play("warp"); good(`Teleported you to ${to}`); setTimeout(() => location.assign(PLACES[to]), 500); } },
+    give: { does: "get his CV", args: ["cv"], run: () => { play("pop"); const p = line("sys ok", "Gave 1 ", link("/cv.pdf", "[Joud's CV]"), " to you"); p.querySelector("a").target = "_blank"; status.textContent = "Gave 1 CV to you"; } },
     msg: { does: "write to Joud", run: () => { line("sys", "You whisper to Joud: ", link("mailto:jbitar@trincoll.edu", "jbitar@trincoll.edu")); status.textContent = "Write to jbitar@trincoll.edu"; } },
+    sound: { does: "turn the sounds on or off", args: ["on", "off"], run: (to) => {
+      muted = to === "off";
+      try { localStorage.setItem("ask-sound", to); } catch { /* storage blocked */ }
+      if (to === "off") { rainSound(false); audio?.suspend(); } else { play("ding"); rainSound(raining); }
+      good(`Turned the sounds ${to}`);
+    } },
     weather: { does: "change the weather here", args: ["rain", "snow", "clear"], run: (kind) => weather(kind) },
     clear: { does: "clear the chat", run: () => { log.replaceChildren(); status.textContent = "Chat cleared"; } },
   };
@@ -222,9 +287,11 @@
     try { await c.run(arg); } catch { bad("That command could not reach the server. Try again."); }
   }
 
-  let sky, frame;
+  let sky, frame, raining = false;
   function weather(kind) {
     cancelAnimationFrame(frame); sky?.remove(); sky = null;
+    raining = kind === "rain" && !still.matches;
+    rainSound(raining);
     if (kind === "clear") return good("Set the weather to clear");
     if (still.matches) return say("Your device asks for less motion, so the weather stays clear.");
     sky = document.createElement("canvas");
@@ -302,6 +369,7 @@
     question = question.trim();
     if (!question || busy) return;
     sent.push(question); back = 0;
+    play("click");
     examples.remove();
     q.value = ""; options = []; draw();
     if (question.startsWith("/")) { line("sys", question); return command(question); }
@@ -319,6 +387,7 @@
       ok = res.ok;
     } catch { /* the visitor sees DOWN */ }
     stop();
+    play(ok ? "pop" : "bass");
     status.textContent = words;
     reply.dataset.state = ok ? "typing" : "error";
     await type(text, words);
@@ -328,6 +397,7 @@
   }
 
   function toggle(open) {
+    play(open ? "pop" : "click");
     panel.hidden = !open;
     root.classList.toggle("open", open);
     block.setAttribute("aria-expanded", open);
