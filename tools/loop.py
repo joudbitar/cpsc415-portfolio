@@ -10,6 +10,7 @@ import pathlib
 import re
 import time
 
+from colors import plain
 from tools.registry import TOOLS, run_tool
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -93,6 +94,7 @@ def check_answer(answer: str, steps: list, profile: dict | None = None, question
     or a joudbitar/<name> repository. Today, yesterday and any date the visitor typed are allowed. It does not read meaning, so an invented sentence with none
     of those in it passes; CHECKS.md says so."""
     profile = profile or _load_profile()
+    answer = plain(answer)
     shas, dates, repos = set(), set(), {r.lower() for r in profile.get("repos", [])}
     for s in steps:
         if "tool" not in s:

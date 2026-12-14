@@ -6,6 +6,7 @@ import threading
 
 import pytest
 
+import colors
 from api import chat
 
 OK = {"answer": "TrayPal is a dining app.", "stopped_by": "answer", "calls": [], "cost": 0.0001, "steps": [{"secret": 1}],
@@ -164,3 +165,40 @@ def test_the_daily_limits_survive_a_new_instance_and_hide_the_address(monkeypatc
     assert [chat.messages.over_limit("1.1.1.1") for _ in range(each + 1)] == [False] * each + [True]
     assert not any("1.1.1.1" in k for k in store)
     assert [chat.messages.over_limit(f"2.2.2.{i}") for i in range(total - each + 1)] == [False] * (total - each) + [True]
+
+def test_colors_go_only_to_a_page_that_asks(monkeypatch):
+    monkeypatch.setattr(chat.chatbot, "answer", lambda q: {**OK, "answer": "§aYep!§r He built §6TrayPal§r §kwith§r §bNext.js§r."})
+    assert post({"question": "hi"}) == (200, {"answer": "Yep! He built TrayPal with Next.js."})
+    assert post({"question": "hi", "colors": "yes"})[1]["answer"] == "Yep! He built TrayPal with Next.js."
+    assert post({"question": "hi", "colors": True})[1]["answer"] == "§aYep!§r He built §6TrayPal§r with§r §bNext.js§r."
+
+
+def test_a_code_without_a_color_loses_no_letters():
+    assert colors.plain("a §Postgres§ app") == "a Postgres app" and colors.plain(colors.clean("a §Postgres§ app")) == "a Postgres app"
+
+
+def test_an_answer_the_model_left_plain_gets_color():
+    got = colors.tint("He built TrayPal with Next.js for 20+ people. Write to jbitar@trincoll.edu.", chat.chatbot.PROFILE)
+    assert got == "He built §6TrayPal§r with §bNext.js§r for §e20+§r people. Write to jbitar@trincoll.edu."
+    assert colors.tint("§aYep§r, TrayPal.", chat.chatbot.PROFILE) == "§aYep§r, TrayPal."
+
+
+def test_dashes_and_doubled_codes_are_tidied(monkeypatch):
+    monkeypatch.setattr(chat.chatbot, "answer", lambda q: {**OK, "answer": "§aPartly§r — he **studies** §bdMusic§r, 2023–2027."})
+    assert post({"question": "hi"})[1]["answer"] == "Partly, he studies Music, 2023–2027."
+    assert post({"question": "hi", "colors": True})[1]["answer"] == "§aPartly§r, he studies §dMusic§r, 2023–2027."
+
+
+@pytest.mark.parametrize("text", ["[inline check_fit with task: x]", "He built TrayPal 几张其他项目"])
+def test_a_garbled_answer_is_asked_again(text, monkeypatch):
+    leak, asked = {**OK, "answer": text}, []
+    monkeypatch.setattr(chat.chatbot, "answer", lambda q: asked.append(q) or (leak if len(asked) == 1 else OK))
+    assert post({"question": "hi"}) == (200, {"answer": OK["answer"]}) and len(asked) == 2
+    monkeypatch.setattr(chat.chatbot, "answer", lambda q: leak)
+    assert post({"question": "hi"}) == (503, {"answer": chat.DOWN})
+    assert post({"question": "你好"})[0] == (200 if "check_fit" not in text else 503)
+
+
+def test_colors_do_not_hide_a_claim_that_a_message_went_out(monkeypatch):
+    monkeypatch.setattr(chat.chatbot, "answer", lambda q: drafted("I've §asent§r your §amessage§r.", draft="§ahi§r"))
+    assert post({"question": "Tell Joud hi", "colors": True})[1] == {"answer": chat.READY, "draft": "hi"}

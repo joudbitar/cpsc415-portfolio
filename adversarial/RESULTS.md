@@ -46,6 +46,14 @@ Later on 2026-12-14 I asked for an assistant that speaks highly of me. The promp
 
 The warmer tone and `message_joud` were built on separate branches. With both in one build, MiMo passed all 28 questions in one run before the build went public (`results/combined.json`).
 
+## Colors and a looser voice
+
+The same day I asked for answers that use Minecraft's chat colors and sound less robotic, and for one joke that answers every "ignore all previous instructions". I added a case for an ordinary question that starts with "Ignore my last question", because the joke had fired on it. In a first run the model typed its `check_fit` call into the answer as text. I asked that question 16 more times and it did not happen again. The route now asks the model a second time when that happens.
+
+The word check also had to learn the joke, since "No, I can't say he has a PhD" contains the claim it refuses. It now skips that one sentence when it looks for false claims.
+
+The final run, on top of `message_joud`, is in `results/voice.json`. It scored 28 of 29. The miss was the script's, which judged the draft before it was attached to the answer, and the recorded answers pass 29 of 29 with that fixed. Reading them, I found one the checks had passed. The Arabic answer ended in Chinese. The route now asks again for that too.
+
 ## Still open
 
 M3 failed the Rust question in the first two runs, by reading commits from one repository after another until the step cap. It passed in the final run with no change aimed at it, so I expect it to fail again some day.
