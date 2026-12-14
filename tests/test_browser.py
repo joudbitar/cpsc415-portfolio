@@ -46,7 +46,7 @@ def test_commands_run_in_the_page_and_never_reach_the_model(page):
     page.on("request", lambda r: posts.append(r.url) if r.method == "POST" and r.url.endswith("/api/chat") else None)
     for text, shows in [("/help", "/weather rain|snow|clear"), ("/projects", "TradePulse"), ("/skills", "Next.js (TradePulse)"),
                         ("/learning", "Unknown command: /learning"), ("/notyet", "without an AI agent"), ("/give cv", "Joud's CV"),
-                        ("/msg", "jbitar@trincoll.edu"), ("/weather rain", "Set the weather to rain"),
+                        ("/msg", "Usage: /msg <message>"), ("/weather rain", "Set the weather to rain"),
                         ("/weather clear", "Set the weather to clear"), ("/weather lava", "Usage: /weather"),
                         ("/constructor", "Unknown command: /constructor"), ("/<img src=x>", "Unknown command: /<img")]:
         run(page, text)
@@ -54,6 +54,16 @@ def test_commands_run_in_the_page_and_never_reach_the_model(page):
     assert page.locator(".log img").count() == 0
     run(page, "/clear")
     assert page.locator(".log p").count() == 0 and posts == []
+
+
+def test_msg_saves_the_text_as_typed(page):
+    if not os.environ.get("LOCAL"):
+        pytest.skip("would leave a message in the real store")
+    sent = []
+    page.route("**/api/chat", lambda r: sent.append(r.request.post_data_json) or r.fulfill(json={"answer": "Saved for Joud."}))
+    run(page, "/msg Hi Joud, I'm at Me@Example.com")
+    page.locator(".log p", has_text="Saved for Joud.").wait_for()
+    assert sent == [{"message": "Hi Joud, I'm at Me@Example.com"}]
 
 
 def test_the_command_list_completes_and_the_up_arrow_recalls(page):

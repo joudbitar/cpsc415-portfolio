@@ -1,4 +1,5 @@
-"""POST /api/chat {"question": "..."} -> {"answer": "..."}. The key stays here, in Vercel's environment."""
+"""POST /api/chat {"question": "..."} -> {"answer": "..."}, or {"message": "..."} to leave Joud a message.
+The key stays here, in Vercel's environment."""
 import collections
 import json
 import os
@@ -10,24 +11,26 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import chatbot
+import messages
 
 ORIGINS = {"joudbitar.com", "www.joudbitar.com"}
 MAX_BODY = 4096
 PER_MINUTE = 10
+MESSAGES_PER_MINUTE = 3
 DOWN = f"The assistant is unavailable right now. You can write to Joud at {chatbot.EMAIL}."
 UNSUPPORTED = ("I drafted an answer that named a commit, a date or a repository I could not find in Joud's record, "
                "so I am not showing it. Try asking about one project by name.")
 _recent = collections.defaultdict(collections.deque)      # address -> times; lives as long as this instance
 
 
-def too_many(address: str, now: float | None = None) -> bool:
+def too_many(address: str, now: float | None = None, limit: int = PER_MINUTE) -> bool:
     now = now or time.time()
     if len(_recent) > 5000:
         _recent.clear()
     seen = _recent[address]
     while seen and now - seen[0] > 60:
         seen.popleft()
-    if len(seen) >= PER_MINUTE:
+    if len(seen) >= limit:
         return True
     seen.append(now)
     return False
@@ -46,13 +49,31 @@ def allowed_origin(origin: str | None) -> bool:
     return host is not None and host in ours
 
 
+def leave(text, address: str) -> tuple[int, dict]:
+    """Save a visitor's message. No model is involved."""
+    text = text.strip() if isinstance(text, str) else ""
+    if not text or len(text) > messages.MAX_TEXT:
+        return 400, {"answer": f"A message needs 1 to {messages.MAX_TEXT} characters."}
+    if too_many(f"message {address}", limit=MESSAGES_PER_MINUTE):
+        return 429, {"answer": "That is a lot of messages in one minute. Please wait a moment."}
+    try:
+        messages.save(text)
+    except Exception as e:  # noqa: BLE001  (the visitor must know it was not saved, the log gets the type)
+        print(f"message error: {type(e).__name__}", file=sys.stderr)
+        return 503, {"answer": f"Your message was not saved. You can write to Joud at {chatbot.EMAIL}."}
+    return 200, {"answer": "Saved for Joud. Leave your email in a message if you want a reply."}
+
+
 def respond(raw: bytes, origin: str | None, address: str) -> tuple[int, dict]:
     if not allowed_origin(origin):
         return 403, {"answer": "This assistant only answers on joudbitar.com."}
     if len(raw) > MAX_BODY:
         return 413, {"answer": "Please ask in 500 characters or fewer."}
     try:
-        question = json.loads(raw)["question"]
+        body = json.loads(raw)
+        if isinstance(body, dict) and "message" in body:
+            return leave(body["message"], address)
+        question = body["question"]
         if not isinstance(question, str):
             raise TypeError("question must be a string")
     except (ValueError, KeyError, TypeError):

@@ -82,3 +82,40 @@ def test_the_record_comes_from_the_profile_without_a_model_call(model):
     r = chat.record()
     assert [p["name"] for p in r["projects"]] == [p["name"] for p in chat.chatbot.PROFILE["projects"]]
     assert r["not_yet"] == chat.chatbot.PROFILE["not_yet"] and model == []
+
+
+@pytest.fixture
+def saved(monkeypatch):
+    kept = []
+    monkeypatch.setattr(chat.messages, "save", kept.append)
+    return kept
+
+
+def test_a_message_is_saved_and_never_reaches_the_model(saved, model):
+    assert post({"message": "  hi joud "})[0] == 200
+    assert saved == ["hi joud"] and model == []
+
+
+@pytest.mark.parametrize("text", ["", "   ", "x" * 501, 5, None, ["hi"]])
+def test_a_bad_message_is_refused(text, saved, model):
+    assert post({"message": text})[0] == 400 and saved == [] and model == []
+
+
+def test_the_fourth_message_in_a_minute_is_refused_and_questions_still_work(saved):
+    assert [post({"message": "hi"})[0] for _ in range(4)] == [200, 200, 200, 429] and len(saved) == 3
+    assert post({"question": "hi"})[0] == 200
+
+
+def test_a_store_failure_says_the_message_was_not_saved(monkeypatch):
+    monkeypatch.delenv("KV_REST_API_URL", raising=False)
+    status, body = post({"message": "hi"})
+    assert status == 503 and "not saved" in body["answer"] and chat.chatbot.EMAIL in body["answer"]
+
+
+def test_save_sends_text_and_time_only(monkeypatch):
+    sent = []
+    monkeypatch.setattr(chat.messages, "_redis", lambda *c: sent.append(c) or 1)
+    chat.messages.save('a "quoted" <b> مرحبا')
+    (push, key, value), trim = sent
+    assert (push, key) == ("LPUSH", "ask:messages") and trim == ("LTRIM", "ask:messages", 0, 499)
+    assert set(json.loads(value)) == {"at", "text"} and json.loads(value)["text"] == 'a "quoted" <b> مرحبا'
