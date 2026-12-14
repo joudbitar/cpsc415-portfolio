@@ -73,10 +73,10 @@ def respond(raw: bytes, origin: str | None, address: str) -> tuple[int, dict]:
 
 
 def record() -> dict:
-    """What the page's /projects, /skills, /learning and /notyet commands print. All of it is public already."""
+    """What the page's /projects, /skills and /notyet commands print. All of it is public already."""
     p = chatbot.PROFILE
     return {"projects": [{k: x[k] for k in ("name", "status", "url")} for x in p["projects"]],
-            "skills": p["skills"], "learning": p["learning"], "not_yet": p["not_yet"]}
+            "skills": p["skills"], "not_yet": p["not_yet"]}
 
 
 class handler(BaseHTTPRequestHandler):

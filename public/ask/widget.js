@@ -267,7 +267,6 @@
     help: { does: "list the commands", run: () => list("Commands", Object.entries(COMMANDS).map(([n, c]) => [span("gold", `/${n}${c.args ? ` ${c.args.join("|")}` : ""}`), ` ${c.does}`])) },
     projects: { does: "what Joud has shipped", run: async () => list("Shipped projects", (await record()).projects.map((p) => [p.url ? link(p.url, p.name) : p.name])) },
     skills: { does: "skills, with the project behind each", run: async () => list("Skills", (await record()).skills.map((x) => [`${x.name} (${x.evidence})`])) },
-    learning: { does: "what he is learning", run: async () => list("Learning, not shipped", (await record()).learning.map((x) => [`${x.name}. ${x.how}`])) },
     notyet: { does: "what he has skipped, and why", run: async () => list("Not yet", (await record()).not_yet.map((x) => [`${x.name}. ${x.why}`])) },
     tp: { does: "go to a page", args: Object.keys(PLACES), run: (to) => { play("warp"); good(`Teleported you to ${to}`); setTimeout(() => location.assign(PLACES[to]), 500); } },
     give: { does: "get his CV", args: ["cv"], run: () => { play("pop"); const p = line("sys ok", "Gave 1 ", link("/cv.pdf", "[Joud's CV]"), " to you"); p.querySelector("a").target = "_blank"; status.textContent = "Gave 1 CV to you"; } },

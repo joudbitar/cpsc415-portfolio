@@ -45,7 +45,7 @@ def test_commands_run_in_the_page_and_never_reach_the_model(page):
     posts = []
     page.on("request", lambda r: posts.append(r.url) if r.method == "POST" and r.url.endswith("/api/chat") else None)
     for text, shows in [("/help", "/weather rain|snow|clear"), ("/projects", "TradePulse"), ("/skills", "Next.js (TradePulse)"),
-                        ("/learning", "NeetCode 150"), ("/notyet", "without an AI agent"), ("/give cv", "Joud's CV"),
+                        ("/learning", "Unknown command: /learning"), ("/notyet", "without an AI agent"), ("/give cv", "Joud's CV"),
                         ("/msg", "jbitar@trincoll.edu"), ("/weather rain", "Set the weather to rain"),
                         ("/weather clear", "Set the weather to clear"), ("/weather lava", "Usage: /weather"),
                         ("/constructor", "Unknown command: /constructor"), ("/<img src=x>", "Unknown command: /<img")]:
