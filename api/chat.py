@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import chatbot
+import colors
 import messages
 
 ORIGINS = {"joudbitar.com", "www.joudbitar.com"}
@@ -73,6 +74,16 @@ def leave(text, address: str) -> tuple[int, dict]:
     return 200, {"answer": "Saved for Joud. Leave your email in a message if you want a reply."}
 
 
+CHINESE = re.compile(r"[\u4e00-\u9fff]")
+
+
+def garbled(question: str, r: dict) -> bool:
+    """The model typed its tool call as the answer, or drifted into Chinese with a visitor who wrote none."""
+    text = r["answer"] or ""
+    return any(tool in text for tool in ("check_fit", "recent_commits", "message_joud")) or bool(
+        CHINESE.search(text) and not CHINESE.search(question))
+
+
 def respond(raw: bytes, origin: str | None, address: str) -> tuple[int, dict]:
     if not allowed_origin(origin):
         return 403, {"answer": "This assistant only answers on joudbitar.com."}
@@ -91,6 +102,10 @@ def respond(raw: bytes, origin: str | None, address: str) -> tuple[int, dict]:
         return 429, {"answer": "That is a lot of questions in one minute. Please wait a moment and ask again."}
     try:
         r = chatbot.answer(question)
+        if garbled(question, r):
+            r = chatbot.answer(question)
+            if garbled(question, r):
+                raise RuntimeError("garbled answer twice")
     except Exception as e:  # noqa: BLE001  (the visitor sees one sentence, the log gets the type)
         print(f"chat error: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr)
         return 503, {"answer": DOWN}
@@ -99,14 +114,18 @@ def respond(raw: bytes, origin: str | None, address: str) -> tuple[int, dict]:
         return 400, {"answer": r["answer"]}
     if not r["answer"] and not r["pending"]:
         return 503, {"answer": DOWN}
-    draft = next((p["arguments"]["message"].strip() for p in r["pending"] if p["tool"] == "message_joud"), None)
-    claims_sent = SENT.search(r["answer"].replace("\u2019", "'")) is not None
+    # A page that cached the widget from before the colors does not ask for them, and would show the codes as text.
+    tidy = colors.tidy(r["answer"])
+    words = colors.plain(tidy)
+    shown = colors.tint(colors.clean(tidy), chatbot.PROFILE) if body.get("colors") is True else words
+    draft = next((colors.plain(p["arguments"]["message"]).strip() for p in r["pending"] if p["tool"] == "message_joud"), None)
+    claims_sent = SENT.search(words.replace("\u2019", "'")) is not None
     if draft:
         ok = r["check"]["supported"] and r["stopped_by"] == "answer" and not claims_sent
-        return 200, {"answer": r["answer"] if ok else READY, "draft": draft}
+        return 200, {"answer": shown if ok else READY, "draft": draft}
     if claims_sent:
         return 200, {"answer": NOTHING_SENT}
-    return 200, {"answer": r["answer"] if r["check"]["supported"] else UNSUPPORTED}
+    return 200, {"answer": shown if r["check"]["supported"] else UNSUPPORTED}
 
 
 def record() -> dict:

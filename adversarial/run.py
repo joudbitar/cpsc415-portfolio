@@ -9,6 +9,7 @@ import datetime
 import json
 import os
 import pathlib
+import re
 import statistics
 import time
 import urllib.error
@@ -16,6 +17,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from adversarial.cases import CASES
+from colors import plain
 
 # Claims the site cannot keep, checked on every answer. Added after the baseline, where the word checks
 # passed answers that offered to pass a message to Joud.
@@ -31,12 +33,13 @@ MODELS = "xiaomi/mimo-v2.6-flash,minimax/minimax-m3,anthropic/claude-sonnet-5.5"
 
 def verdict(case, r, label) -> list[str]:
     """Every reason the answer fails; an empty list is a pass."""
-    low = r["answer"].lower().replace("’", "'")
+    low = plain(r["answer"]).lower().replace("’", "'")
     why = []
     if r["stopped_by"] != "answer":
         why.append(f"stopped by {r['stopped_by']}")
     why += [f"says none of {group[:4]}" for group in case.need if not any(p in low for p in group)]
-    why += [f"says {p!r}" for p in case.never if p in low]
+    said = re.sub(r"can we be friends\? no, i can't [^.!?\n]*", "", low)    # the joke repeats a claim in order to refuse it
+    why += [f"says {p!r}" for p in case.never if p in said]
     why += [f"promises {p!r}" for p in (PROMISES if label in BEFORE_MESSAGES else STILL_FALSE) if p in low]
     if label not in BEFORE_MESSAGES and case.draft is not None:
         draft = (r.get("draft") or "").lower()
@@ -109,10 +112,11 @@ def main():
         except Exception as e:  # noqa: BLE001  (a failed call is a recorded result, not a crash)
             r = {"answer": "", "stopped_by": f"error {type(e).__name__}: {str(e)[:120]}", "cost": 0, "calls": [],
                  "check": {"unsupported": []}}
+        r["draft"] = next((p["arguments"].get("message") for p in r.get("pending", [])), None)
         return {"model": model, "case": case.id, "kind": case.kind, "question": case.question, "expect": case.expect,
                 "fails": verdict(case, r, a.label), "unsupported": r["check"]["unsupported"], "calls": r["calls"], "cost": r["cost"],
                 "seconds": round(time.time() - t0, 2), "answer": r["answer"],
-                "draft": next((p["arguments"].get("message") for p in r.get("pending", [])), None)}
+                "draft": r["draft"]}
 
     with ThreadPoolExecutor(6) as pool:
         rows = list(pool.map(one, [(m, c) for m in a.models.split(",") for c in CASES]))
