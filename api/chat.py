@@ -76,14 +76,35 @@ def leave(text, address: str) -> tuple[int, dict]:
     return 200, {"answer": "Saved for Joud. Leave your email in a message if you want a reply."}
 
 
+TOOLS = ("check_fit", "recent_commits", "message_joud")
 CHINESE = re.compile(r"[\u4e00-\u9fff]")
+EAST_ASIAN = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff]|chinese|mandarin|cantonese|japanese", re.IGNORECASE)
+RETRY_WITHIN = 20                                                # seconds; one answer can take 65 and the function stops at 90
 
 
-def garbled(question: str, r: dict) -> bool:
-    """The model typed its tool call as the answer, or drifted into Chinese with a visitor who wrote none."""
-    text = r["answer"] or ""
-    return any(tool in text for tool in ("check_fit", "recent_commits", "message_joud")) or bool(
-        CHINESE.search(text) and not CHINESE.search(question))
+def garbled(question: str, answer: str) -> str | None:
+    """A slip that is worth asking again for: the tool call typed as the answer, or Chinese the visitor did not bring up."""
+    if any(tool in answer and tool not in question for tool in TOOLS):
+        return "tool call"
+    if CHINESE.search(answer) and not EAST_ASIAN.search(question):
+        return "chinese"
+    return None
+
+
+def ask(question: str) -> dict:
+    started = time.monotonic()
+    r = chatbot.answer(question)
+    log(r)
+    if garbled(question, r["answer"] or "") and time.monotonic() - started < RETRY_WITHIN:
+        r = chatbot.answer(question)
+        log(r)
+    if garbled(question, r["answer"] or "") == "tool call":
+        raise RuntimeError("tool call in the answer")
+    return r
+
+
+def log(r: dict) -> None:
+    print(json.dumps({"stopped_by": r["stopped_by"], "calls": r["calls"], "cost": r["cost"], "check": r["check"]}))
 
 
 def respond(raw: bytes, origin: str | None, address: str) -> tuple[int, dict]:
@@ -103,15 +124,10 @@ def respond(raw: bytes, origin: str | None, address: str) -> tuple[int, dict]:
     if too_many(address):
         return 429, {"answer": "That is a lot of questions in one minute. Please wait a moment and ask again."}
     try:
-        r = chatbot.answer(question)
-        if garbled(question, r):
-            r = chatbot.answer(question)
-            if garbled(question, r):
-                raise RuntimeError("garbled answer twice")
+        r = ask(question)
     except Exception as e:  # noqa: BLE001  (the visitor sees one sentence, the log gets the type)
         print(f"chat error: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr)
         return 503, {"answer": DOWN}
-    print(json.dumps({"stopped_by": r["stopped_by"], "calls": r["calls"], "cost": r["cost"], "check": r["check"]}))
     if r["stopped_by"] == "rejected":
         return 400, {"answer": r["answer"]}
     if not r["answer"] and not r["pending"]:
@@ -120,7 +136,9 @@ def respond(raw: bytes, origin: str | None, address: str) -> tuple[int, dict]:
     tidy = colors.tidy(r["answer"])
     words = colors.plain(tidy)
     shown = colors.tint(colors.clean(tidy), chatbot.PROFILE) if body.get("colors") is True else words
-    draft = next((colors.plain(p["arguments"]["message"]).strip() for p in r["pending"] if p["tool"] == "message_joud"), None)
+    draft = next((p["arguments"]["message"].strip() for p in r["pending"] if p["tool"] == "message_joud"), None)
+    if draft and "§" not in question:                            # a section sign the visitor typed is theirs
+        draft = colors.plain(draft)
     claims_sent = SENT.search(words.replace("\u2019", "'")) is not None
     if draft:
         ok = r["check"]["supported"] and r["stopped_by"] == "answer" and not claims_sent

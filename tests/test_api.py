@@ -167,10 +167,10 @@ def test_the_daily_limits_survive_a_new_instance_and_hide_the_address(monkeypatc
     assert [chat.messages.over_limit(f"2.2.2.{i}") for i in range(total - each + 1)] == [False] * (total - each) + [True]
 
 def test_colors_go_only_to_a_page_that_asks(monkeypatch):
-    monkeypatch.setattr(chat.chatbot, "answer", lambda q: {**OK, "answer": "§aYep!§r He built §6TrayPal§r §kwith§r §bNext.js§r."})
-    assert post({"question": "hi"}) == (200, {"answer": "Yep! He built TrayPal with Next.js."})
-    assert post({"question": "hi", "colors": "yes"})[1]["answer"] == "Yep! He built TrayPal with Next.js."
-    assert post({"question": "hi", "colors": True})[1]["answer"] == "§aYep!§r He built §6TrayPal§r with§r §bNext.js§r."
+    monkeypatch.setattr(chat.chatbot, "answer", lambda q: {**OK, "answer": "§aYep!§r He built §6TrayPal§r §kWith§r §bNext.js§r."})
+    assert post({"question": "hi"}) == (200, {"answer": "Yep! He built TrayPal With Next.js."})
+    assert post({"question": "hi", "colors": "yes"})[1]["answer"] == "Yep! He built TrayPal With Next.js."
+    assert post({"question": "hi", "colors": True})[1]["answer"] == "§aYep!§r He built §6TrayPal§r With§r §bNext.js§r."
 
 
 def test_a_code_without_a_color_loses_no_letters():
@@ -189,14 +189,49 @@ def test_dashes_and_doubled_codes_are_tidied(monkeypatch):
     assert post({"question": "hi", "colors": True})[1]["answer"] == "§aPartly§r, he studies §dMusic§r, 2023–2027."
 
 
+def answers(monkeypatch, *texts):
+    asked = []
+    monkeypatch.setattr(chat.chatbot, "answer", lambda q: asked.append(q) or {**OK, "answer": texts[min(len(asked), len(texts)) - 1]})
+    return asked
+
+
 @pytest.mark.parametrize("text", ["[inline check_fit with task: x]", "He built TrayPal 几张其他项目"])
-def test_a_garbled_answer_is_asked_again(text, monkeypatch):
-    leak, asked = {**OK, "answer": text}, []
-    monkeypatch.setattr(chat.chatbot, "answer", lambda q: asked.append(q) or (leak if len(asked) == 1 else OK))
-    assert post({"question": "hi"}) == (200, {"answer": OK["answer"]}) and len(asked) == 2
-    monkeypatch.setattr(chat.chatbot, "answer", lambda q: leak)
-    assert post({"question": "hi"}) == (503, {"answer": chat.DOWN})
-    assert post({"question": "你好"})[0] == (200 if "check_fit" not in text else 503)
+def test_a_garbled_answer_is_asked_again_once(text, monkeypatch):
+    asked = answers(monkeypatch, text, "He built TrayPal.")
+    assert post({"question": "hi"}) == (200, {"answer": "He built TrayPal."}) and len(asked) == 2
+
+
+def test_a_tool_call_twice_is_never_shown(monkeypatch):
+    asked = answers(monkeypatch, "[inline check_fit with task: x]")
+    assert post({"question": "hi"}) == (503, {"answer": chat.DOWN}) and len(asked) == 2
+
+
+@pytest.mark.parametrize("question", ["你好", "トレイパルとは", "Please answer in Chinese"])
+def test_chinese_the_visitor_wants_is_kept(question, monkeypatch):
+    asked = answers(monkeypatch, "他是学生")
+    assert post({"question": question}) == (200, {"answer": "他是学生"}) and len(asked) == 1
+
+
+def test_a_slow_answer_is_not_asked_again(monkeypatch):
+    asked = answers(monkeypatch, "他是学生")
+    monkeypatch.setattr(chat, "RETRY_WITHIN", 0)
+    assert post({"question": "hi"})[0] == 200 and len(asked) == 1
+
+
+def test_tidy_and_tint_leave_names_times_and_ranges_alone():
+    assert colors.plain(colors.tidy("§6eBay§r at §e6AM§r, 2023 – 2027 – so far")) == "eBay at 6AM, 2023 – 2027, so far"
+    assert colors.tint("In 14, GPA 3.7, see traypal.app", chat.chatbot.PROFILE) == "In §e14§r, GPA §e3.7§r, see traypal.app"
+
+
+def test_a_sign_without_its_color_keeps_the_first_letter():
+    text = colors.tidy("§leet-tracker§r is for §learning§r, §cut-coach§r for meals. §cNope§r, §6TrayPal§rand more")
+    assert colors.plain(text) == "leet-tracker is for learning, cut-coach for meals. Nope, TrayPaland more"
+    assert colors.plain(colors.clean(text)) == colors.plain(text)
+
+
+def test_a_section_sign_the_visitor_typed_stays_in_the_draft(monkeypatch):
+    monkeypatch.setattr(chat.chatbot, "answer", lambda q: drafted("Press Send.", draft="see §5"))
+    assert post({"question": "Tell Joud see §5"})[1]["draft"] == "see §5"
 
 
 def test_colors_do_not_hide_a_claim_that_a_message_went_out(monkeypatch):

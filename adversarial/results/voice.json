@@ -289,7 +289,9 @@
    "seconds": 5.66,
    "answer": "§cما في§r، ما عنا معلومات إنو جود عمل في §6مايكروسوف§r. الشغل المنشور يلي إله: §6TrayPal§r و §6TradePulse§r و几张其他项目，其中几个是他在校期间做的。",
    "draft": null,
-   "fails_rescored": []
+   "fails_rescored": [
+    "garbled: chinese"
+   ]
   },
   {
    "model": "xiaomi/mimo-v2.6-flash",
