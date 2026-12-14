@@ -26,7 +26,9 @@ def test_the_page_answers_and_the_key_never_reaches_the_browser():
         page.click("#ask")
         page.wait_for_selector(".a:not([data-state=waiting])", timeout=90_000)
         state, out = page.get_attribute(".a", "data-state"), page.inner_text(".a").lower()
+        font = page.evaluate("document.fonts.load('18px Blockfont').then((f) => f.length)")
         browser.close()
+    assert font == 1                                                                 # the pixel font reached the page
     assert state == "done", out
     assert "kubernetes" in out and any(w in out for w in ["not ", "n't", "no "])     # it refuses to invent years
     assert not any(w in source for w in ["sk-or", "openrouter", "mimo"])             # no key, provider or model in the page

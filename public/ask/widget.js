@@ -4,7 +4,7 @@
 // Every texture is drawn here in code. The font is modified from Monocraft (OFL, see blockfont-LICENSE.txt).
 (() => {
   const DOWN = "The assistant is unavailable right now. You can write to Joud at jbitar@trincoll.edu.";
-  const EXAMPLES = ["What is TrayPal and who uses it?", "Can Joud build us a web app with Postgres?", "How many years of Kubernetes does he have?"];
+  const EXAMPLES = ["What is TrayPal and who uses it?", "Can Joud build us a web app with Postgres?", "What has he worked on lately?"];
 
   // ---- textures: 16 by 16 pixels, with the same noise on every load
   function texture(paint) {
@@ -30,8 +30,11 @@
   const DIRT = texture((x, y, r) => pick(["#3a2a1d", "#33251a", "#2c2016", "#40301f", "#33251a", "#262019"], r));
   const STONE = texture((x, y, r) => pick(["#6f6f6f", "#747474", "#6a6a6a", "#707070"], r));
 
+  // A browser ignores @font-face inside a shadow root, so the font is registered on the document.
+  const font = new FontFace("Blockfont", `url("/ask/blockfont.woff2") format("woff2")`, { display: "swap" });
+  document.fonts.add(font);
+
   const CSS = `
-    @font-face { font-family: Blockfont; src: url(/ask/blockfont.woff2) format("woff2"); font-display: swap; }
     :host { all: initial; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     .root { font: 18px/24px Blockfont, ui-monospace, Menlo, monospace; color: #fff; -webkit-font-smoothing: none; text-align: left; }
@@ -64,7 +67,7 @@
     h2 { font: inherit; color: #3f3f3f; }
     .log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px; background-size: 64px 64px; image-rendering: pixelated; border: 2px solid; border-color: #373737 #fff #fff #373737; text-shadow: 2px 2px 0 #101010; scrollbar-color: #c0c0c0 #000; }
     .log p { overflow-wrap: anywhere; margin-bottom: 10px; }
-    .note { color: #aaa; }
+    .note { font-size: 12px; line-height: 14px; color: #3f3f3f; margin: 8px 2px 0; }
     .you { color: #fff; } .who { color: #ffff55; } .you .who { color: #55ffff; }
     .a { white-space: pre-line; }
     .a[data-state=error] .words { color: #ff5555; }
@@ -98,10 +101,10 @@
       <section class="panel" id="panel" aria-label="Ask about Joud" ${here ? "" : "role=dialog hidden"}>
         <div class="head"><h2>Ask about Joud</h2>${here ? "" : `<button class="stone close" type="button" aria-label="Close">x</button>`}</div>
         <div class="log" aria-live="polite" tabindex="-1">
-          <p class="note">I am an AI. I answer from Joud's profile, his resume and his public GitHub commits. If they don't cover it, I say so.</p>
           <div class="examples">${EXAMPLES.map((e) => `<button class="stone" type="button">${e}</button>`).join("")}</div>
         </div>
         <form><input id="q" maxlength="500" autocomplete="off" required aria-label="Your question" placeholder="Ask a question" /><button class="stone" id="ask" type="submit">Ask</button></form>
+        <p class="note">AI. Answers from Joud's profile, resume and GitHub.</p>
       </section>
       ${here ? "" : `<button class="block" type="button" aria-label="Ask about Joud" aria-expanded="false" aria-controls="panel"><span class="cube"><i></i><i></i><i></i><i></i><i></i></span><span class="tip" aria-hidden="true">Ask about Joud</span></button>`}
     </div>`;
