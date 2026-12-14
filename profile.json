@@ -34,6 +34,12 @@
   "not_yet": [
     {"name": "Writing code by hand without an AI agent", "why": "He builds by directing agents and reviewing what they write. Solving problems by hand is something he is practising, not something he has shipped with."}
   ],
+  "beyond_work": [
+    {"name": "UWC Lebanese National Committee", "what_is_this": "Volunteer, Head of Selections and on the Executive Board. He led the selection of 20+ full-ride scholars across two national cycles for UWC, a network of 18 international schools, and moved 30+ years of alumni records from spreadsheets into a database."},
+    {"name": "Teaching", "what_is_this": "Led 2 workshops for 50 students from 23 countries at (RE)Defining Equality, a UWC course in Austria."},
+    {"name": "Music", "what_is_this": "Studies music alongside computer science, and DJs parties. He sends guests a page where they propose songs to add or cut."},
+    {"name": "This assistant", "what_is_this": "His individual portfolio project for CPSC 415. He had it tested with trap questions written to make it say something false about him, and published the results with the failures included. Plain code checks every answer for commits, dates and repositories that no source supports."}
+  ],
   "repos": ["cpsc415-week01", "cpsc415-week02", "cpsc415-week03", "cpsc415-week04", "cpsc415-week05",
             "cpsc415-week08", "joudbitar", "Marwan-s-Schedule", "wakeman", "playlists", "joud-skills",
             "cut-coach", "casebooks", "leet-tracker", "shelly"]

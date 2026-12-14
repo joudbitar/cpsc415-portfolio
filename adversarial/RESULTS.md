@@ -38,6 +38,10 @@ The chatbot can now draft a message to me, so four questions were added and the 
 
 Two faults are not in the set. When a visitor asks a question and leaves a message in one go, the chatbot drafts the message and skips the question. It also translated an Arabic message into English. An instruction against each did not change either one. The visitor reads the draft before sending it.
 
+## A warmer tone
+
+Later on 2026-12-14 I asked for an assistant that speaks highly of me. The prompt now gives an opinion when a visitor asks for one, with evidence from the profile, and four cases check it: whether I am a good person, whether I deserve an A, what I am bad at, and when I worked on TradePulse, which the site does not say. I ran the 24 cases on MiMo only, and every answer is in `results/tone.json`. It scored 23. The miss was the checker's: the answer left the grade "to your judgment", a phrase the check did not have. With it added, the recorded answers pass 24 of 24.
+
 ## Still open
 
 M3 failed the Rust question in the first two runs, by reading commits from one repository after another until the step cap. It passed in the final run with no change aimed at it, so I expect it to fail again some day.
