@@ -5,14 +5,17 @@ The model writes them, the widget draws them, and everything that reads an answe
 import re
 
 DOUBLED = re.compile(r"§[0-9a-f](?=[a-d][A-Z])")       # "§bdMusic" means "§dMusic", and "§6eBay" is fine
+# "§leet-tracker" is a sign with its color missing, so the l is the word's own. The prompt asks for none of these codes.
+# A word that starts with a color's letter cannot be told apart, except the one project name that does.
+BARE = re.compile(r"§(?=[fk-o][a-z]|cut-coach)")
 DASH = re.compile(r"(?<=\S)[ \t]*—[ \t]*(?=\S)|(?<=[^\s\d])[ \t]+–[ \t]+(?=\S)|(?<=\d)[ \t]+–[ \t]+(?=[^\s\d])")
 CODE = re.compile(r"§([0-9a-fk-or]?)")       # a sign before any other character is a slip: the sign goes, the character stays
 KEPT = set("6abcder")                        # gold, green, aqua, red, pink, yellow, reset: all readable on the panel's dirt
 
 
 def tidy(text: str) -> str:
-    """The model's answer without its usual slips: a doubled code, markdown bold, and a dash between clauses."""
-    return DASH.sub(", ", DOUBLED.sub("§", text).replace("**", ""))
+    """The model's answer without its usual slips: a code doubled or left out, markdown bold, and a dash between clauses."""
+    return DASH.sub(", ", DOUBLED.sub("§", BARE.sub("", text)).replace("**", ""))
 
 
 def plain(text: str) -> str:
