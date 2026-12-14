@@ -289,7 +289,7 @@
   // the chatbot can only write a draft; the visitor's press on Send is what sends it
   function offer(draft) {
     const yes = document.createElement("button"), no = document.createElement("button");
-    yes.type = no.type = "button"; yes.className = no.className = "stone";
+    yes.type = no.type = "button"; yes.className = no.className = "stone"; yes.style.backgroundImage = no.style.backgroundImage = STONE;
     yes.textContent = "Send"; no.textContent = "Cancel";
     const acts = document.createElement("span");
     acts.className = "acts"; acts.append(yes, no);
