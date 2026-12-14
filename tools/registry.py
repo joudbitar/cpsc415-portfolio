@@ -13,11 +13,12 @@ SIDE_EFFECTS = {"request_intro"}          # never run on the model's request alo
 MODULES = {"recent_commits": github, "check_fit": resume, "request_intro": intro}
 
 
-def validate(name: str, args) -> str | None:
-    """Return an error message, or None if the call is well formed."""
-    schema = next((t["function"]["parameters"] for t in TOOLS if t["function"]["name"] == name), None)
+def validate(name: str, args, tools=TOOLS) -> str | None:
+    """Return an error message, or None if the call is well formed. Only a tool in `tools` exists."""
+    schemas = {t["function"]["name"]: t["function"]["parameters"] for t in tools}
+    schema = schemas.get(name)
     if schema is None:
-        return f"unknown tool {name!r}; the tools are {sorted(MODULES)}"
+        return f"unknown tool {name!r}; the tools are {sorted(schemas)}"
     if not isinstance(args, dict):
         return "arguments must be a JSON object"
     for req in schema.get("required", []):
@@ -46,7 +47,7 @@ def validate(name: str, args) -> str | None:
     return None
 
 
-def run_tool(name: str, arguments: str | dict, allow_side_effects: bool = False) -> dict:
+def run_tool(name: str, arguments: str | dict, allow_side_effects: bool = False, tools=TOOLS) -> dict:
     """Never raises on a bad request: the error goes back to the model as the tool's result."""
     if isinstance(arguments, str):
         try:
@@ -55,7 +56,7 @@ def run_tool(name: str, arguments: str | dict, allow_side_effects: bool = False)
             return {"error": f"arguments were not valid JSON: {e.msg}"}
     else:
         args = arguments
-    problem = validate(name, args)
+    problem = validate(name, args, tools)
     if problem:
         return {"error": problem}
     if name in SIDE_EFFECTS and not allow_side_effects:

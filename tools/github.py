@@ -38,11 +38,11 @@ def recent_commits(repo: str, count: int = 5) -> dict:
         return {"error": f"repo must be a repository name like leet-tracker, got {repo!r}"}
     req = urllib.request.Request(f"https://api.github.com/repos/{repo}/commits?per_page={count}",
                                  headers={"Accept": "application/vnd.github+json",
-                                          "User-Agent": "cpsc415-week08"})
+                                          "User-Agent": "cpsc415-portfolio"})
     if os.environ.get("GITHUB_TOKEN"):
         req.add_header("Authorization", f"Bearer {os.environ['GITHUB_TOKEN']}")
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
+        with urllib.request.urlopen(req, timeout=8) as resp:
             data = json.load(resp)
     except urllib.error.HTTPError as e:
         if e.code == 404:

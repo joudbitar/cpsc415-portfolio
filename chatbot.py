@@ -49,8 +49,11 @@ Tools
 Answer in two or three plain sentences, in the visitor's language, with no markdown."""
 
 
-def system_prompt(today: datetime.date | None = None) -> str:
-    today = today or datetime.datetime.now(ZoneInfo("America/New_York")).date()
+def campus_date() -> datetime.date:
+    return datetime.datetime.now(ZoneInfo("America/New_York")).date()
+
+
+def system_prompt(today: datetime.date) -> str:
     return f"{RULES}\n\nToday is {today.isoformat()}.\n\nPROFILE:\n{json.dumps(PROFILE, indent=1)}"
 
 
@@ -67,7 +70,8 @@ def answer(question: str, model: str = DEFAULT_MODEL, client=None) -> dict:
             raise RuntimeError("OPENROUTER_API_KEY is not set")
         from openrouter import OpenRouter
         client = OpenRouter(api_key=key, timeout_ms=20_000)
-    return run(q, system_prompt(), model, client, max_steps=MAX_STEPS, tools=SITE_TOOLS)
+    today = campus_date()
+    return run(q, system_prompt(today), model, client, max_steps=MAX_STEPS, tools=SITE_TOOLS, today=today)
 
 
 def main():

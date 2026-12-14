@@ -1,17 +1,21 @@
-# cpsc415-week08
+# cpsc415-portfolio
 
-The Week 8 lab for CPSC 415. My portfolio chatbot gets two real tools. `recent_commits` reads the latest commits of one of my public GitHub repositories, and `check_fit` matches a job a visitor describes against my resume. The chatbot's intent and spec live in my private portfolio repository. Its answer function and the tool are here, public, until they move to the site.
+An AI assistant for my portfolio site that answers one question, should we work together? It answers from a profile, my resume and my public GitHub commits, and says so when they don't cover something. It runs behind the question block on [joudbitar.com](https://www.joudbitar.com) and at [joudbitar.com/ask](https://www.joudbitar.com/ask).
+
+This is my individual portfolio for CPSC 415. It grew out of the Week 8 lab, and the rest of the site is in a private repository.
 
 ## Run it
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install openrouter pytest ruff
-.venv/bin/pytest -m "not needs_key"                                     # 32 tests, no key, under a second
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+.venv/bin/pytest -m "not needs_key"                    # no key, under a second
 export OPENROUTER_API_KEY=...
-.venv/bin/python chatbot.py "What has Joud pushed to leet-tracker lately?"
-.venv/bin/python -m tools.eval                                          # eight questions, two models, about a cent
+.venv/bin/python chatbot.py "What is TrayPal?"
+.venv/bin/python -m adversarial.run --label final      # twenty trap questions, three models, about 16 cents
 ```
 
 ## Where things are
 
-`chatbot.py` has the answer function every path calls. `tools/registry.py` has the schemas and the code that validates and runs (or refuses) every call. `tools/loop.py` has the loop with its four-step cap and the claim check. `tools/CHECKS.md` has the eval, the misuse cases, and what the check misses. The intent, spec and plan are in `intent/tools.md`, `spec.md` and `plan.md`.
+`profile.json` and `resume.json` hold everything the assistant may say. `chatbot.py` has the grounding prompt. `tools/` has the tool loop, the two tools and the claim check. `api/chat.py` is the function Vercel runs, and `public/ask/` is the widget and the page.
+
+The trap questions are in `adversarial/cases.py`, and `adversarial/RESULTS.md` has the scores, what the checks got wrong and what is still open. `CHECKS.md` has the hosting checks. The intent, spec and plan are in `intent/`, `spec.md` and `plan.md`.
