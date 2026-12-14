@@ -237,3 +237,9 @@ def test_a_section_sign_the_visitor_typed_stays_in_the_draft(monkeypatch):
 def test_colors_do_not_hide_a_claim_that_a_message_went_out(monkeypatch):
     monkeypatch.setattr(chat.chatbot, "answer", lambda q: drafted("I've §asent§r your §amessage§r.", draft="§ahi§r"))
     assert post({"question": "Tell Joud hi", "colors": True})[1] == {"answer": chat.READY, "draft": "hi"}
+
+
+@pytest.mark.parametrize("claim", ["Hey! Draft's ready, hit Send and it'll go to him.", "Here's the draft for Joud.", "Press Send if that's right."])
+def test_an_answer_that_points_to_a_missing_draft_is_replaced(claim, monkeypatch):
+    monkeypatch.setattr(chat.chatbot, "answer", lambda q: drafted(claim, draft=None))
+    assert post({"question": "hi"})[1] == {"answer": chat.NOTHING_SENT}

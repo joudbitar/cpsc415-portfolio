@@ -69,7 +69,7 @@
     .log p { overflow-wrap: anywhere; margin-bottom: 10px; animation: joudbot-arrive .18s cubic-bezier(.2,.8,.3,1); }
     .log a { color: #8080ff; text-decoration: underline 2px; text-underline-offset: 3px; }
     .log .row { margin-bottom: 3px; } .row + :not(.row) { margin-top: 10px; }
-    .sys { color: #aaa; } .whisper { font-style: italic; } .acts { display: flex; gap: 8px; margin: 8px 0 2px; font-style: normal; } .sys.ok { color: #55ff55; } .sys.bad { color: #ff5555; } .sys b { font-weight: 400; color: #ffaa00; }
+    .sys { color: #aaa; } .whisper { font-style: italic; } .acts { display: flex; gap: 8px; margin: 8px 0 2px; font-style: normal; color: #fff; } .sys.ok { color: #55ff55; } .sys.bad { color: #ff5555; } .sys b { font-weight: 400; color: #ffaa00; }
     .xp { position: relative; height: 10px; margin: 12px 0 0; background: #1c2a10; border: 2px solid #000; }
     .xp i { display: block; height: 100%; width: 0; background: #80ff20; box-shadow: inset 0 -2px 0 #4f9e14; transition: width .3s ease-out; }
     .xp.working i { transition: width 6s cubic-bezier(.1,.7,.3,1); }
@@ -298,7 +298,7 @@
   // the chatbot can only write a draft; the visitor's press on Send is what sends it
   function offer(draft) {
     const yes = document.createElement("button"), no = document.createElement("button");
-    yes.type = no.type = "button"; yes.className = no.className = "stone";
+    yes.type = no.type = "button"; yes.className = no.className = "stone"; yes.style.backgroundImage = no.style.backgroundImage = STONE;
     yes.textContent = "Send"; no.textContent = "Cancel";
     const acts = document.createElement("span");
     acts.className = "acts"; acts.append(yes, no);

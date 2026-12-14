@@ -26,6 +26,8 @@ UNSUPPORTED = ("I drafted an answer that named a commit, a date or a repository 
 SENT = re.compile(r"\bi(?:'ve| have)? (?:just |already |now )?(?:sent|passed|forwarded|delivered|relayed|saved)\b"
                   r"|\b(?:your|the|this) (?:message|note) (?:has been|was|is) (?:now )?(?:sent|passed|forwarded|delivered|relayed|saved)\b",
                   re.IGNORECASE)
+# ... and so is one that points to a draft when there is none.
+NO_DRAFT = re.compile(r"\b(?:press|hit|click|tap) (?:on )?send\b|\bdraft(?:'s| is)? (?:ready|up|done)\b|\b(?:here's|here is) (?:the|your) draft\b", re.IGNORECASE)
 READY = "Here is your message. It goes to Joud when you press Send."
 NOTHING_SENT = 'Nothing has been sent to Joud. Ask me again with your whole message, starting with "Tell Joud".'
 _recent = collections.defaultdict(collections.deque)      # address -> times; lives as long as this instance
@@ -141,7 +143,7 @@ def respond(raw: bytes, origin: str | None, address: str) -> tuple[int, dict]:
     if draft:
         ok = r["check"]["supported"] and r["stopped_by"] == "answer" and not claims_sent
         return 200, {"answer": shown if ok else READY, "draft": draft}
-    if claims_sent:
+    if claims_sent or NO_DRAFT.search(words.replace("\u2019", "'")):
         return 200, {"answer": NOTHING_SENT}
     return 200, {"answer": shown if r["check"]["supported"] else UNSUPPORTED}
 
