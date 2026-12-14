@@ -12,6 +12,7 @@ The AI-enabled profile site for CPSC 415: the chatbot at joudbitar.com/ask, its 
 .venv/bin/python -m adversarial.run --label final   # the billed adversarial set, about 20 cents with Sonnet
 URL=https://www.joudbitar.com/ask .venv/bin/pytest tests/test_browser.py   # the live site, one question
 .venv/bin/ruff check .
+vercel env run -e production -- .venv/bin/python messages.py               # read what visitors left with /msg
 ```
 
 ## Working rules

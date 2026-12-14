@@ -71,7 +71,7 @@
     .log p { overflow-wrap: anywhere; margin-bottom: 10px; animation: joudbot-arrive .18s cubic-bezier(.2,.8,.3,1); }
     .log a { color: #8080ff; text-decoration: underline 2px; text-underline-offset: 3px; }
     .log .row { margin-bottom: 3px; } .row + :not(.row) { margin-top: 10px; }
-    .sys { color: #aaa; } .sys.ok { color: #55ff55; } .sys.bad { color: #ff5555; } .sys b { font-weight: 400; color: #ffaa00; }
+    .sys { color: #aaa; } .whisper { font-style: italic; } .sys.ok { color: #55ff55; } .sys.bad { color: #ff5555; } .sys b { font-weight: 400; color: #ffaa00; }
     .xp { position: relative; height: 10px; margin: 12px 0 0; background: #1c2a10; border: 2px solid #000; }
     .xp i { display: block; height: 100%; width: 0; background: #80ff20; box-shadow: inset 0 -2px 0 #4f9e14; transition: width .3s ease-out; }
     .xp.working i { transition: width 6s cubic-bezier(.1,.7,.3,1); }
@@ -258,19 +258,25 @@
     setTimeout(() => { if (!busy) xp.firstElementChild.style.width = "0"; }, 450);
   }
 
-  // ---- commands: run here, never sent to the model
+  // ---- commands: run here or saved by the route, never sent to the model
   let fetched;
   const record = () => (fetched ??= fetch("/api/chat").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch((e) => { fetched = null; throw e; }));
   const list = (title, rows) => { line("sys", span("gold", title)); rows.forEach((parts) => line("sys row", "- ", ...parts)); status.textContent = `${title} ${rows.length} listed.`; };
   const PLACES = { home: "/", projects: "/projects", traypal: "/projects/traypal", tradepulse: "/projects/tradepulse", doctors: "/projects/doctor-sites", blog: "/blog", ask: "/ask" };
   const COMMANDS = {
-    help: { does: "list the commands", run: () => list("Commands", Object.entries(COMMANDS).map(([n, c]) => [span("gold", `/${n}${c.args ? ` ${c.args.join("|")}` : ""}`), ` ${c.does}`])) },
+    help: { does: "list the commands", run: () => list("Commands", Object.entries(COMMANDS).map(([n, c]) => [span("gold", `/${n}${c.args ? ` ${c.args.join("|")}` : c.text ? ` ${c.text}` : ""}`), ` ${c.does}`])) },
     projects: { does: "what Joud has shipped", run: async () => list("Shipped projects", (await record()).projects.map((p) => [p.url ? link(p.url, p.name) : p.name])) },
     skills: { does: "skills, with the project behind each", run: async () => list("Skills", (await record()).skills.map((x) => [`${x.name} (${x.evidence})`])) },
     notyet: { does: "what he has skipped, and why", run: async () => list("Not yet", (await record()).not_yet.map((x) => [`${x.name}. ${x.why}`])) },
     tp: { does: "go to a page", args: Object.keys(PLACES), run: (to) => { play("warp"); good(`Teleported you to ${to}`); setTimeout(() => location.assign(PLACES[to]), 500); } },
     give: { does: "get his CV", args: ["cv"], run: () => { play("pop"); const p = line("sys ok", "Gave 1 ", link("/cv.pdf", "[Joud's CV]"), " to you"); p.querySelector("a").target = "_blank"; status.textContent = "Gave 1 CV to you"; } },
-    msg: { does: "write to Joud", run: () => { line("sys", "You whisper to Joud: ", link("mailto:jbitar@trincoll.edu", "jbitar@trincoll.edu")); status.textContent = "Write to jbitar@trincoll.edu"; } },
+    msg: { does: "leave Joud a message", text: "<message>", run: async (words) => {
+      const p = line("sys whisper", `You whisper to Joud: ${words}`);
+      const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: words }) });
+      const said = (await res.json()).answer;
+      if (!res.ok) { p.remove(); return bad(said); }
+      play("pop"); good(said);
+    } },
     sound: { does: "turn the sounds on or off", args: ["on", "off"], run: (to) => {
       muted = to === "off";
       try { localStorage.setItem("ask-sound", to); } catch { /* storage blocked */ }
@@ -281,11 +287,12 @@
     clear: { does: "clear the chat", run: () => { log.replaceChildren(); status.textContent = "Chat cleared"; } },
   };
   async function command(text) {
-    const [name, ...rest] = text.slice(1).trim().toLowerCase().split(/\s+/), arg = rest.join(" ");
+    const [, typed, rest] = text.match(/^\/(\S*)\s*([^]*)$/), name = typed.toLowerCase(), arg = rest.trim().toLowerCase();
     const c = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : null;
     if (!c) return bad(`Unknown command: /${name}. Type /help for the list.`);
     if (c.args && !c.args.includes(arg)) return bad(`Usage: /${name} ${c.args.join("|")}`);
-    try { await c.run(arg); } catch { bad("That command could not reach the server. Try again."); }
+    if (c.text && !arg) return bad(`Usage: /${name} ${c.text}`);
+    try { await c.run(c.text ? rest.trim() : arg); } catch { bad("That did not reach the server, so nothing was saved or loaded. Try again."); }
   }
 
   let sky, frame, raining = false;
@@ -329,7 +336,7 @@
     if (name !== undefined) {
       const c = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : null;
       if (/\s/.test(text)) options = (c?.args || []).filter((x) => x.startsWith(arg || "") && x !== arg).map((x) => [`/${name} ${x}`, ""]);
-      else options = Object.entries(COMMANDS).filter(([n, x]) => n.startsWith(name) && (n !== name || x.args)).map(([n, x]) => [`/${n}${x.args ? " " : ""}`, x.does]);
+      else options = Object.entries(COMMANDS).filter(([n, x]) => n.startsWith(name) && (n !== name || x.args || x.text)).map(([n, x]) => [`/${n}${x.args || x.text ? " " : ""}`, x.does]);
     }
     chosen = 0;
     draw();

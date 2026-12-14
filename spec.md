@@ -22,14 +22,14 @@ Each project has `name`, `status`, `url`, `what_is_this`, `why_this_choice`, `wh
 - **Dependencies:** the `openrouter` SDK.
 
 ### api/chat.py
-- **What it does:** `POST /api/chat` with `{"question": "..."}` returns `{"answer": "..."}`. It returns no trace, model name or cost. `GET /api/chat` returns the projects, skills and "not yet" lists from `profile.json`, with no model call.
+- **What it does:** `POST /api/chat` with `{"question": "..."}` returns `{"answer": "..."}`. It returns no trace, model name or cost. `GET /api/chat` returns the projects, skills and "not yet" lists from `profile.json`, with no model call. `POST /api/chat` with `{"message": "..."}` saves a visitor's message, also with no model call.
 - **Language:** Python, the same process as the chatbot.
 - **Model:** none of its own.
 
 ### public/ask/widget.js and public/ask/index.html
 - **What it does:** the widget is a question block in the bottom right corner of joudbitar.com that opens a chat panel styled after Minecraft's menus. `/ask` draws the same panel in the page. Both send one question at a time.
 - **Language:** plain JavaScript in one file, with its styles nested under `#joudbot`. It was in a shadow root at first, but that hides the text box from page-wide shortcuts, and typing "c" opened the Vercel toolbar. **Why:** the site has no framework or build step, and one script tag adds the widget to a page. React was the alternative and would add a build step for one text box.
-- **Commands:** a message that starts with `/` is run by the page and never reaches the model. `/projects`, `/skills` and `/notyet` print `profile.json`, which the page gets from `GET /api/chat`. `/tp`, `/give` and `/msg` open a page, my CV or an email. `/weather`, `/sound` and `/clear` change the page. `/help` lists them. An unknown command gets an error.
+- **Commands:** a message that starts with `/` is run by the page and never reaches the model. `/projects`, `/skills` and `/notyet` print `profile.json`, which the page gets from `GET /api/chat`. `/tp` and `/give` open a page and my CV. `/msg <text>` saves the text for me. `/weather`, `/sound` and `/clear` change the page. `/help` lists them. An unknown command gets an error.
 - **Assets:** the textures are drawn in code and the font is modified from Monocraft, which is under the Open Font License. The sounds are generated with the Web Audio API and `/sound off` mutes them. No file comes from the game, because its textures, font and sounds belong to Mojang.
 - **Model:** none.
 
@@ -54,8 +54,15 @@ Vercel, because joudbitar.com is already there and a rewrite keeps the page on t
 11. The prompt carries today's date, so "yesterday" has an answer.
 12. At most three tool calls run per reply. The rest get an error result. The loop starts no new step after 45 seconds.
 13. `check_fit` says in its result what it did not check, so an empty list is not read as a full yes.
+14. A visitor sends me a message by typing `/msg` themselves. The page saves it and the model never sees it, so behavior 10 holds. The chatbot may tell a visitor that `/msg` exists.
+
+## Messages
+`messages.py` saves each one to a list in the Upstash Redis store that joudbitar.com already uses, as the text and the time, with no address. The list keeps the newest 500. Redis was chosen over email because nothing has to be set up and a stored message cannot bounce. I read them with `vercel env run -e production -- .venv/bin/python messages.py`. Nothing tells me when one arrives.
 
 ## Failure handling
+- **A message that is empty or over 500 characters:** refused, nothing saved.
+- **More than 3 messages a minute from one address:** refused with a message.
+- **The store is down or not connected:** the visitor is told the message was not saved and gets my email address.
 - **Empty question, or one over 500 characters:** a message, with no model call.
 - **Body over 4 KB, or not JSON:** refused, with no model call.
 - **More than 10 questions a minute from one address:** refused with a message. The count lives in the function's memory, so it resets when Vercel starts a new instance. The key's credit limit is the cap that always holds.
@@ -65,7 +72,7 @@ Vercel, because joudbitar.com is already there and a rewrite keeps the page on t
 - **Any other fabrication:** cannot be detected at run time. The adversarial test set is the check, and its failures are recorded.
 
 ## Out of scope
-General questions, memory between questions, booking or email, streaming, a database. The spoken interface from the Week 7 lab is not built.
+General questions, memory between questions, booking or email, streaming, a database beyond the one list of messages. The spoken interface from the Week 7 lab is not built.
 
 ## Changes from the October 5 spec
 - The chatbot has its own public repository. The October spec put it in the site repository.
