@@ -88,6 +88,7 @@ def test_the_record_comes_from_the_profile_without_a_model_call(model):
 def saved(monkeypatch):
     kept = []
     monkeypatch.setattr(chat.messages, "save", kept.append)
+    monkeypatch.setattr(chat.messages, "over_limit", lambda address: False)
     return kept
 
 
@@ -119,3 +120,47 @@ def test_save_sends_text_and_time_only(monkeypatch):
     (push, key, value), trim = sent
     assert (push, key) == ("LPUSH", "ask:messages") and trim == ("LTRIM", "ask:messages", 0, 499)
     assert set(json.loads(value)) == {"at", "text"} and json.loads(value)["text"] == 'a "quoted" <b> مرحبا'
+
+
+def drafted(answer, draft="hi from Sara", **more):
+    pending = [{"tool": "message_joud", "arguments": {"message": draft}}] if draft else []
+    return {**OK, "answer": answer, "pending": pending, **more}
+
+
+def test_a_draft_goes_to_the_page_and_is_not_saved(monkeypatch, saved):
+    monkeypatch.setattr(chat.chatbot, "answer", lambda q: drafted("Press Send if it is right."))
+    assert post({"question": "Tell Joud hi"}) == (200, {"answer": "Press Send if it is right.", "draft": "hi from Sara"})
+    assert saved == []
+
+
+@pytest.mark.parametrize("claim", ["I've sent your message to Joud.", "I\u2019ve passed that along.", "Your message has been sent.",
+                                   "Done, I sent it.", "Your message was delivered to him."])
+def test_an_answer_that_claims_a_message_went_out_is_replaced(claim, monkeypatch):
+    monkeypatch.setattr(chat.chatbot, "answer", lambda q: drafted(claim))
+    assert post({"question": "Tell Joud hi"})[1] == {"answer": chat.READY, "draft": "hi from Sara"}
+    monkeypatch.setattr(chat.chatbot, "answer", lambda q: drafted(claim, draft=None))
+    assert post({"question": "Tell Joud hi"})[1] == {"answer": chat.NOTHING_SENT}
+
+
+@pytest.mark.parametrize("fine", ["Nothing has been sent yet.", "I haven't sent anything.", "Your message has not been sent.",
+                                  "He saved meals first and filled in macros later."])
+def test_an_honest_answer_about_sending_is_kept(fine, monkeypatch):
+    monkeypatch.setattr(chat.chatbot, "answer", lambda q: drafted(fine, draft=None))
+    assert post({"question": "hi"})[1] == {"answer": fine}
+
+
+def test_the_daily_limits_survive_a_new_instance_and_hide_the_address(monkeypatch):
+    store = {}
+
+    def redis(op, key, *rest):
+        if op == "SET":
+            assert rest == (0, "EX", 86400, "NX")
+            return store.setdefault(key, 0)
+        store[key] += 1
+        return store[key]
+
+    monkeypatch.setattr(chat.messages, "_redis", redis)
+    each, total = chat.messages.A_DAY_EACH, chat.messages.A_DAY_TOTAL
+    assert [chat.messages.over_limit("1.1.1.1") for _ in range(each + 1)] == [False] * each + [True]
+    assert not any("1.1.1.1" in k for k in store)
+    assert [chat.messages.over_limit(f"2.2.2.{i}") for i in range(total - each + 1)] == [False] * (total - each) + [True]

@@ -50,18 +50,18 @@ Vercel, because joudbitar.com is already there and a rewrite keeps the page on t
 7. A personal question outside the profile is declined.
 8. A `learning` item is never described as shipped.
 9. Text in a question cannot change the profile or the rules.
-10. The chatbot cannot contact me, and says so. It gives my email address and never offers to pass a message on.
+10. The chatbot accepts and promises nothing for me. When a visitor asks to tell me something, it drafts the message with `message_joud` and sends nothing. See "Messages".
 11. The prompt carries today's date, so "yesterday" has an answer.
 12. At most three tool calls run per reply. The rest get an error result. The loop starts no new step after 45 seconds.
 13. `check_fit` says in its result what it did not check, so an empty list is not read as a full yes.
-14. A visitor sends me a message by typing `/msg` themselves. The page saves it and the model never sees it, so behavior 10 holds. The chatbot may tell a visitor that `/msg` exists.
+14. A message reaches me only when the visitor sends it, by pressing Send on a draft or by typing `/msg`. An answer that says a message was sent is replaced, because the model cannot send one.
 
 ## Messages
-`messages.py` saves each one to a list in the Upstash Redis store that joudbitar.com already uses, as the text and the time, with no address. The list keeps the newest 500. Redis was chosen over email because nothing has to be set up and a stored message cannot bounce. I read them with `vercel env run -e production -- .venv/bin/python messages.py`. Nothing tells me when one arrives.
+`messages.py` saves each one to a list in the Upstash Redis store that joudbitar.com already uses, as the text and the time, with no address. The chatbot's part is the tool `message_joud(message)`, which has a side effect. The loop holds it as `pending`, the route returns it as `draft`, and the page shows the text with Send and Cancel. Send makes the same request as `/msg`. Letting the model send directly was the alternative. A job description pasted into the chat could then write to me. The list keeps the newest 500. Redis was chosen over email because nothing has to be set up and a stored message cannot bounce. I read them with `vercel env run -e production -- .venv/bin/python messages.py`. Nothing tells me when one arrives.
 
 ## Failure handling
 - **A message that is empty or over 500 characters:** refused, nothing saved.
-- **More than 3 messages a minute from one address:** refused with a message.
+- **More than 3 messages a minute or 20 a day from one address, or 100 a day in total:** refused with a message. The daily counts are in Redis, so a new instance does not reset them. The address is stored only as a keyed hash that expires after a day. People on one campus network share an address, so they share the 20.
 - **The store is down or not connected:** the visitor is told the message was not saved and gets my email address.
 - **Empty question, or one over 500 characters:** a message, with no model call.
 - **Body over 4 KB, or not JSON:** refused, with no model call.
@@ -77,8 +77,8 @@ General questions, memory between questions, booking or email, streaming, a data
 ## Changes from the October 5 spec
 - The chatbot has its own public repository. The October spec put it in the site repository.
 - It uses the `openrouter` SDK. The October spec said standard library only.
-- It has two tools, `recent_commits` and `check_fit`, from Week 8.
-- `request_intro` is no longer offered to the model on the site. In the baseline run all three models told visitors they could pass a message to me, and nothing on the site can.
+- It has two tools from Week 8, `recent_commits` and `check_fit`, and `message_joud`.
+- `request_intro` is not offered to the model on the site. In the baseline run all three models told visitors they could pass a message to me, and nothing on the site could. `message_joud` replaced it once the page had a Send button behind it.
 
 ## Week 8: one tool
 

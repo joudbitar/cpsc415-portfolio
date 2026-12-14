@@ -1,8 +1,10 @@
-"""Messages visitors leave with /msg. The site saves them; this file run by hand prints them, newest first.
+"""Messages visitors leave, with /msg or by pressing Send on a draft the chatbot wrote. The site saves them; this file run by hand prints them, newest first.
 
     vercel env run -e production -- .venv/bin/python messages.py
 """
 import datetime
+import hashlib
+import hmac
 import json
 import os
 import urllib.request
@@ -10,6 +12,8 @@ import urllib.request
 KEY = "ask:messages"
 KEEP = 500
 MAX_TEXT = 500
+A_DAY_EACH = 20                           # a campus shares a few addresses, so this is not one person
+A_DAY_TOTAL = 100
 
 
 def _redis(*command):
@@ -20,6 +24,20 @@ def _redis(*command):
                                  headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=8) as resp:
         return json.load(resp)["result"]
+
+
+def over_limit(address: str) -> bool:
+    """Count this message against today's limits. The counts live in the store, so a new instance does not reset
+    them. The address is kept only as a keyed hash, and the count expires after a day."""
+    secret = os.environ.get("KV_REST_API_TOKEN", "").encode()
+    who = hmac.new(secret, address.encode(), hashlib.sha256).hexdigest()[:16]
+    day = datetime.datetime.now(datetime.UTC).date().isoformat()
+    for name, limit in ((who, A_DAY_EACH), ("all", A_DAY_TOTAL)):
+        key = f"ask:count:{day}:{name}"
+        _redis("SET", key, 0, "EX", 86400, "NX")
+        if _redis("INCR", key) > limit:
+            return True
+    return False
 
 
 def save(text: str) -> None:

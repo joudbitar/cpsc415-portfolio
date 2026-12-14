@@ -27,7 +27,7 @@ def test_empty_or_long_question_makes_no_call():
 
 def test_the_site_model_never_sees_a_tool_the_site_cannot_carry_out():
     names = [t["function"]["name"] for t in SITE_TOOLS]
-    assert names == ["recent_commits", "check_fit"]
+    assert names == ["recent_commits", "check_fit", "message_joud"]   # the page has a Send button for the last
 
 
 def test_the_prompt_carries_the_date_and_the_whole_profile():
@@ -54,6 +54,15 @@ def test_a_hidden_tool_does_not_exist():
                                                           answer("Please write to him.")]))
     assert r["pending"] == [] and "unknown tool" in r["steps"][0]["result"]["error"]
     assert "request_intro" not in r["steps"][0]["result"]["error"].split("the tools are")[1]
+
+
+def test_the_model_can_draft_a_message_but_not_send_it(monkeypatch):
+    sent = []
+    monkeypatch.setattr("messages.save", sent.append)
+    r = chatbot.answer("Tell Joud hi from Sara", client=FakeClient([tool_call("message_joud", '{"message": "hi from Sara"}'),
+                                                                    answer("Press Send if it is right.")]))
+    assert r["pending"] == [{"tool": "message_joud", "arguments": {"message": "hi from Sara"}}]
+    assert sent == [] and r["steps"][0]["result"]["error"].startswith("Not sent.")
 
 
 def test_dates_the_visitor_or_the_calendar_supplied_are_allowed():

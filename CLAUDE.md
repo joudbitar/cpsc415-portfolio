@@ -32,4 +32,4 @@ vercel env run -e production -- .venv/bin/python messages.py               # rea
 ## Common mistakes
 Add to this list as they happen.
 - A forbidden phrase in the eval ("has been sent") matched an answer that said "nothing has been sent". Forbidden phrases name the claim with its subject ("I sent", "has been sent to Joud").
-- The chatbot offered to pass messages to Joud, because a tool it could see was called `request_intro`. Do not show the model a tool the site cannot carry out.
+- The chatbot offered to pass messages to Joud, because a tool it could see was called `request_intro`. Do not show the model a tool the site cannot carry out. `message_joud` is shown because the page has a Send button that carries it out.

@@ -66,6 +66,27 @@ def test_msg_saves_the_text_as_typed(page):
     assert sent == [{"message": "Hi Joud, I'm at Me@Example.com"}]
 
 
+def test_a_draft_is_sent_only_when_the_visitor_presses_send(page):
+    sent = []
+
+    def route(r):
+        body = r.request.post_data_json
+        if "message" in body:
+            sent.append(body["message"])
+            return r.fulfill(json={"answer": "Saved for Joud."})
+        return r.fulfill(json={"answer": "Press Send if it is right.", "draft": "Hi <b>Joud</b>, Sara here"})
+
+    page.route("**/api/chat", route)
+    for press in ("Cancel", "Send"):
+        run(page, "Tell Joud hi from Sara")
+        page.locator(".whisper", has_text="To Joud: Hi <b>Joud</b>, Sara here").wait_for()
+        assert sent == []
+        page.locator(".acts button", has_text=press).click()
+        page.locator(".log p", has_text="cancelled" if press == "Cancel" else "Saved for Joud.").wait_for()
+        assert page.locator(".acts").count() == 0
+    assert sent == ["Hi <b>Joud</b>, Sara here"]
+
+
 def test_the_command_list_completes_and_the_up_arrow_recalls(page):
     page.fill("#q", "/w")
     page.press("#q", "Tab")
