@@ -81,6 +81,7 @@ def test_a_draft_is_sent_only_when_the_visitor_presses_send(page):
         run(page, "Tell Joud hi from Sara")
         page.locator(".whisper", has_text="To Joud: Hi <b>Joud</b>, Sara here").wait_for()
         assert sent == []
+        assert "url(" in page.locator(".acts button").first.evaluate("(b) => getComputedStyle(b).backgroundImage")   # white on white without it
         page.locator(".acts button", has_text=press).click()
         page.locator(".log p", has_text="cancelled" if press == "Cancel" else "Saved for Joud.").wait_for()
         assert page.locator(".acts").count() == 0

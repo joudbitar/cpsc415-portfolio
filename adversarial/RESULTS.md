@@ -54,6 +54,12 @@ The word check also had to learn the joke, since "No, I can't say he has a PhD" 
 
 The final run, on top of `message_joud`, is in `results/voice.json`. It scored 28 of 29. The miss was the script's, which judged the draft before it was attached to the answer, and the recorded answers pass 29 of 29 with that fixed. Reading them, I found one the checks had passed. The Arabic answer ended in Chinese. The route now asks again for that too.
 
+## A failure found on the live site
+
+I typed "tell joud i said hi" on the live site and the chatbot answered with small talk and no draft. My next message got "Draft's ready, hit Send" with no draft and no button. Asked three more times, it missed the first message twice. The set had passed 28 of 28 because it asks one polite, complete version of this question, once. Plain code now drafts any message that starts that way, and an answer that points to a missing draft is replaced.
+
+Two looser wordings are now in the set. On a build that was not public yet it scored 29 of 31 (`results/tell-joud.json`), and all six message questions passed. The bootcamp question hit the site's own rate limit, and asked again it got an answer. The learning question failed because the color cleanup removed the first letter of two words and "learning" became "earning". That one is still open.
+
 ## Still open
 
 M3 failed the Rust question in the first two runs, by reading commits from one repository after another until the step cap. It passed in the final run with no change aimed at it, so I expect it to fail again some day.

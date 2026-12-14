@@ -11,6 +11,7 @@ import os
 import pathlib
 from zoneinfo import ZoneInfo
 
+from tools import message
 from tools.loop import run
 from tools.registry import SITE_TOOLS
 
@@ -20,6 +21,7 @@ DEFAULT_MODEL = os.environ.get("CHAT_MODEL", "xiaomi/mimo-v2.6-flash")
 MAX_STEPS = 4
 
 EMAIL = "jbitar@trincoll.edu"
+DRAFTED = "§aGot it!§r Press §eSend§r and it goes to Joud."
 
 RULES = f"""You are the assistant on Joud Bitar's portfolio site. Visitors want to know one thing: should we
 work together? You are an AI, not Joud. Speak about him in the third person.
@@ -118,6 +120,11 @@ def answer(question: str, model: str = DEFAULT_MODEL, client=None) -> dict:
     if not q or len(q) > 500:
         return {"answer": "Please ask a question about Joud's work, in 500 characters or fewer.",
                 "steps": [], "stopped_by": "rejected", "cost": 0.0, "calls": [], "pending": [],
+                "check": {"supported": True, "unsupported": []}}
+    text = message.asked(q)
+    if text:                                  # no model call: the visitor already wrote the message
+        return {"answer": DRAFTED, "steps": [], "stopped_by": "answer", "cost": 0.0, "calls": [],
+                "pending": [{"tool": "message_joud", "arguments": {"message": text}}],
                 "check": {"supported": True, "unsupported": []}}
     if client is None:
         key = os.environ.get("OPENROUTER_API_KEY")
