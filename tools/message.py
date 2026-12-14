@@ -9,7 +9,8 @@ SCHEMA = {"type": "function", "function": {
                    "draft with a Send button, and nothing is sent until they press it.",
     "parameters": {"type": "object",
                    "properties": {"message": {"type": "string", "minLength": 1, "maxLength": messages.MAX_TEXT,
-                                              "description": "What to tell Joud, in the visitor's own words, with "
+                                              "description": "What to tell Joud, copied in the visitor's own words "
+                                                             "and the language they wrote in, never translated, with "
                                                              "their name and contact details if they gave any"}},
                    "required": ["message"]}}}
 

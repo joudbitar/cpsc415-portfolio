@@ -12,7 +12,7 @@ SITE_TOOLS = [github.SCHEMA, resume.SCHEMA, message.SCHEMA]      # what the site
 SIDE_EFFECTS = {                          # never run on the model's request alone; the text is what the model is told
     "request_intro": "request_intro is waiting for Joud's confirmation; nothing has been sent. Tell the visitor that.",
     "message_joud": "Not sent. The visitor now sees this draft with a Send button. Tell them to press Send if it is "
-                    "right. Do not say it was sent.",
+                    "right. Do not say it was sent. If they also asked a question, answer it in the same reply.",
 }
 MODULES = {"recent_commits": github, "check_fit": resume, "request_intro": intro,
            "message_joud": message}
