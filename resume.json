@@ -1,7 +1,7 @@
 {
   "source": "Joud's resume (recruiting/assets/resume.md, September 2026), without phone, email or GPA",
   "entries": [
-    {"entry": "TradePulse (Bitar LLC)", "role": "Software Engineer (Partner)", "dates": "June 2026 to present",
+    {"entry": "TradePulse (Bitar LLC)", "role": "Software Engineer (Partner)", "dates": "",
      "bullets": ["Cut paperwork per deal from 5+ hours to 2 at a commodity trading firm by building TradePulse, a contract and operations platform (Next.js, TypeScript, PostgreSQL) that replaced a 177-column spreadsheet",
                  "Replaced manual contract drafting with a LangGraph copilot that drafts contracts and answers deal-book questions from the app, email, or WhatsApp, with writes held for human approval and 155 evals running in CI",
                  "Rebuilt six years of deals from spreadsheets and PDFs, each row citing its cell and checked against bank records"],

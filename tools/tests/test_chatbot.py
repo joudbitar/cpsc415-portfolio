@@ -5,6 +5,7 @@ import json
 import chatbot
 from tools.loop import check_answer, run
 from tools.registry import SITE_TOOLS
+from tools.resume import check_fit
 from tools.tests.test_tools import COMMITS, FakeClient, answer, fake_github, tool_call  # noqa: F401
 
 
@@ -68,3 +69,10 @@ def test_dates_the_visitor_or_the_calendar_supplied_are_allowed():
 def test_the_loop_stops_at_the_deadline():
     r = run("hi", "s", "m", FakeClient([]), deadline=-1)
     assert r["stopped_by"] == "deadline"
+
+
+def test_nothing_the_model_reads_dates_tradepulse():
+    entry = next(e for e in check_fit("a contract platform for a trading firm")["matches"] if e["entry"].startswith("TradePulse"))
+    assert entry["dates"] == ""
+    project = next(p for p in chatbot.PROFILE["projects"] if p["name"] == "TradePulse")
+    assert "202" not in json.dumps(project)
