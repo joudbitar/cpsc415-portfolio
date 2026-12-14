@@ -4,7 +4,7 @@
 Implements `intent/profile-chatbot.md` (approved 2026-10-05) and `intent/tools.md` (approved 2026-11-15, addendum 2026-11-16). The first version of this spec was submitted on October 5 from my private site repository, `joudbitar/portfolio`, at the tag `intent-spec`. What changed since is listed under "Changes from the October 5 spec".
 
 ## Where this lives
-This public repository holds the whole chatbot: profile, prompt, tools, test set, function and page. It deploys as its own Vercel project. `joudbitar.com` rewrites `/ask`, `/ask/*` and `/api/chat` to it, so a visitor never leaves the site. The site repository stays private because it also holds personal pages that are not part of this course.
+This public repository holds the whole chatbot: profile, prompt, tools, test set, function and page. It deploys as its own Vercel project. `joudbitar.com` rewrites `/ask/*` and `/api/chat` to it, so a visitor never leaves the site. `/ask` was a page with the same panel. I removed it, and the address redirects to the homepage. The site repository stays private because it also holds personal pages that are not part of this course.
 
 ## Components
 
@@ -26,8 +26,8 @@ Each project has `name`, `status`, `url`, `what_is_this`, `why_this_choice`, `wh
 - **Language:** Python, the same process as the chatbot.
 - **Model:** none of its own.
 
-### public/ask/widget.js and public/ask/index.html
-- **What it does:** the widget is a question block in the bottom right corner of joudbitar.com that opens a chat panel styled after Minecraft's menus. `/ask` draws the same panel in the page. Both send one question at a time.
+### public/ask/widget.js
+- **What it does:** the widget is a question block in the bottom right corner of joudbitar.com that opens a chat panel styled after Minecraft's menus. It sends one question at a time.
 - **Language:** plain JavaScript in one file, with its styles nested under `#joudbot`. It was in a shadow root at first, but that hides the text box from page-wide shortcuts, and typing "c" opened the Vercel toolbar. **Why:** the site has no framework or build step, and one script tag adds the widget to a page. React was the alternative and would add a build step for one text box.
 - **Commands:** a message that starts with `/` is run by the page and never reaches the model. `/projects`, `/skills` and `/notyet` print `profile.json`, which the page gets from `GET /api/chat`. `/tp` and `/give` open a page and my CV. `/msg <text>` saves the text for me. `/weather`, `/sound` and `/clear` change the page. `/help` lists them. An unknown command gets an error.
 - **Assets:** the textures are drawn in code and the font is modified from Monocraft, which is under the Open Font License. The sounds are generated with the Web Audio API and `/sound off` mutes them. No file comes from the game, because its textures, font and sounds belong to Mojang.

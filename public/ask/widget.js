@@ -1,6 +1,5 @@
 // The question block in the corner and the chat panel it opens. One file, no build step.
 // <script src="/ask/widget.js" defer></script>                      the block, bottom right
-// <div id="ask-here"></div> anywhere on the page                    the panel drawn there, no block
 // Every texture is drawn here in code. The font is modified from Monocraft (OFL, see blockfont-LICENSE.txt).
 (() => {
   const DOWN = "The assistant is unavailable right now. You can write to Joud at jbitar@trincoll.edu.";
@@ -62,7 +61,6 @@
 
     .panel { display: flex; flex-direction: column; background: #c6c6c6; border: 2px solid #000; padding: 12px; box-shadow: inset 4px 4px 0 #fff, inset -4px -4px 0 #555; }
     .corner .panel { width: 400px; height: min(560px, calc(100dvh - 130px)); margin-bottom: 10px; }
-    .inline .panel { width: 100%; max-width: 720px; height: 560px; }
     .panel[hidden] { display: none; }
     .corner .panel:not([hidden]) { animation: joudbot-rise .16s steps(4); }
     .head { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 8px; }
@@ -110,14 +108,13 @@
     }
   `;
 
-  const here = document.getElementById("ask-here");
   const host = document.createElement("div");
   host.id = "joudbot";
   host.innerHTML = `
     <style>${CSS}</style>
-    <div class="root ${here ? "inline" : "corner"}">
-      <section class="panel" id="panel" aria-label="Ask about Joud" ${here ? "" : "role=dialog hidden"}>
-        <div class="head"><h2>Ask about Joud</h2>${here ? "" : `<button class="stone close" type="button" aria-label="Close">x</button>`}</div>
+    <div class="root corner">
+      <section class="panel" id="panel" aria-label="Ask about Joud" role="dialog" hidden>
+        <div class="head"><h2>Ask about Joud</h2><button class="stone close" type="button" aria-label="Close">x</button></div>
         <div class="log" tabindex="-1">
           <div class="examples">${EXAMPLES.map((e) => `<button class="stone" type="button">${e}</button>`).join("")}</div>
         </div>
@@ -127,7 +124,7 @@
         <form><input id="q" maxlength="500" autocomplete="off" autocapitalize="off" spellcheck="false" required role="combobox" aria-expanded="false" aria-controls="hints" aria-autocomplete="list" aria-label="Your question" placeholder="Ask, or / for commands" /><button class="stone" id="ask" type="submit">Ask</button></form></div>
         <p class="note">AI. Answers from Joud's profile, resume and GitHub.</p>
       </section>
-      ${here ? "" : `<button class="block" type="button" aria-label="Ask about Joud" aria-expanded="false" aria-controls="panel"><span class="cube"><i></i><i></i><i></i><i></i><i></i></span><span class="tip" aria-hidden="true">Ask about Joud</span></button>`}
+      <button class="block" type="button" aria-label="Ask about Joud" aria-expanded="false" aria-controls="panel"><span class="cube"><i></i><i></i><i></i><i></i><i></i></span><span class="tip" aria-hidden="true">Ask about Joud</span></button>
     </div>`;
   const $ = (s) => host.querySelector(s);
   const root = $(".root"), panel = $(".panel"), log = $(".log"), q = $("#q"), ask = $("#ask"), block = $(".block"), examples = $(".examples");
@@ -262,7 +259,7 @@
   let fetched;
   const record = () => (fetched ??= fetch("/api/chat").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch((e) => { fetched = null; throw e; }));
   const list = (title, rows) => { line("sys", span("gold", title)); rows.forEach((parts) => line("sys row", "- ", ...parts)); status.textContent = `${title} ${rows.length} listed.`; };
-  const PLACES = { home: "/", projects: "/projects", traypal: "/projects/traypal", tradepulse: "/projects/tradepulse", doctors: "/projects/doctor-sites", blog: "/blog", ask: "/ask" };
+  const PLACES = { home: "/", projects: "/projects", traypal: "/projects/traypal", tradepulse: "/projects/tradepulse", doctors: "/projects/doctor-sites", blog: "/blog" };
   const COMMANDS = {
     help: { does: "list the commands", run: () => list("Commands", Object.entries(COMMANDS).map(([n, c]) => [span("gold", `/${n}${c.args ? ` ${c.args.join("|")}` : c.text ? ` ${c.text}` : ""}`), ` ${c.does}`])) },
     projects: { does: "what Joud has shipped", run: async () => list("Shipped projects", (await record()).projects.map((p) => [p.url ? link(p.url, p.name) : p.name])) },
@@ -434,10 +431,8 @@
 
   $("form").addEventListener("submit", (e) => { e.preventDefault(); send(q.value); });
   examples.addEventListener("click", (e) => { if (e.target.matches("button")) { send(e.target.textContent); q.focus({ preventScroll: true }); } });
-  if (block) {
-    block.addEventListener("click", () => toggle(panel.hidden));
-    $(".close").addEventListener("click", () => toggle(false));
-    host.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) toggle(false); });
-  }
-  (here || document.body).append(host);
+  block.addEventListener("click", () => toggle(panel.hidden));
+  $(".close").addEventListener("click", () => toggle(false));
+  host.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) toggle(false); });
+  document.body.append(host);
 })();

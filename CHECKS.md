@@ -2,6 +2,8 @@
 
 Run on 2026-12-14 against joudbitar.com, which rewrites `/ask`, `/ask/*` and `/api/chat` to this repository's Vercel project.
 
+The `/ask` page was removed later that day. `/ask` now redirects to the homepage, where the widget is, and the browser check passed again through that redirect.
+
 | Check | How | Result |
 |---|---|---|
 | Page source has no key, provider or model name | `tests/test_browser.py`, and `curl` of `/`, `/ask` and `/ask/widget.js` searched for `sk-or`, `openrouter` and `mimo` | nothing found |

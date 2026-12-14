@@ -5,5 +5,8 @@
   "outputDirectory": "public",
   "cleanUrls": true,
   "functions": { "api/chat.py": { "maxDuration": 90 } },
-  "redirects": [{ "source": "/", "destination": "https://www.joudbitar.com/ask", "permanent": false }]
+  "redirects": [
+    { "source": "/", "destination": "https://www.joudbitar.com/", "permanent": false },
+    { "source": "/ask", "destination": "https://www.joudbitar.com/", "permanent": false }
+  ]
 }

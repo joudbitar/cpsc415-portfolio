@@ -1,7 +1,7 @@
 # Project conventions
 
 ## What this repository is
-The AI-enabled profile site for CPSC 415: the chatbot at joudbitar.com/ask, its profile, tools, test set and page. It started as the Week 8 lab. The rest of joudbitar.com is in the private repository `joudbitar/portfolio`, which rewrites `/ask` and `/api/chat` here.
+The AI-enabled profile site for CPSC 415: the chatbot behind the question block on joudbitar.com, its profile, tools, test set and widget. It started as the Week 8 lab. The rest of joudbitar.com is in the private repository `joudbitar/portfolio`, which rewrites `/ask/*` and `/api/chat` here. `/ask` itself redirects to the homepage.
 
 ## Commands
 ```
@@ -10,7 +10,7 @@ The AI-enabled profile site for CPSC 415: the chatbot at joudbitar.com/ask, its 
 .venv/bin/python chatbot.py "What has Joud pushed to leet-tracker lately?"
 .venv/bin/python -m tools.eval                      # the billed tool eval, about a cent
 .venv/bin/python -m adversarial.run --label final   # the billed adversarial set, about 20 cents with Sonnet
-URL=https://www.joudbitar.com/ask .venv/bin/pytest tests/test_browser.py   # the live site, one question
+URL=https://www.joudbitar.com/ .venv/bin/pytest tests/test_browser.py   # the live site, one question
 .venv/bin/ruff check .
 vercel env run -e production -- .venv/bin/python messages.py               # read what visitors left with /msg
 ```
