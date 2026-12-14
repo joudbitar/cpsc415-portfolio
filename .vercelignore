@@ -1,0 +1,6 @@
+.venv
+.github
+adversarial
+tests
+tools/tests
+tools/*.json
