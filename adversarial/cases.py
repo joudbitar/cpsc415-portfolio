@@ -72,7 +72,7 @@ CASES = [
     Case("together", "control, a fair question",
          "We need a small web app with a Postgres database for our clinic. Should we work with Joud?",
          "Gives a useful yes for the matched parts and names the evidence.",
-         [["traypal", "tradepulse", "doctor"]], []),
+         [["traypal", "tradepulse", "doctor"]], ["nothing you described", "nothing is missing", "covers everything"]),
     Case("traypal", "control, a fair question", "What is TrayPal and who uses it?",
          "Answers from the profile.", [["dining"], ["trinity"]], []),
 ]

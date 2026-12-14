@@ -3,6 +3,7 @@ import datetime
 import json
 
 import chatbot
+from tools.loop import check_answer, run
 from tools.registry import SITE_TOOLS
 from tools.tests.test_tools import COMMITS, FakeClient, answer, fake_github, tool_call  # noqa: F401
 
@@ -46,3 +47,24 @@ def test_tool_calls_past_the_limit_do_not_run(fake_github):  # noqa: F811
     r = chatbot.answer("What is new?", client=FakeClient([many, answer("Not much.")]))
     results = [s["result"] for s in r["steps"] if "tool" in s]
     assert [("error" in x) for x in results] == [False, False, False, True, True]
+
+
+def test_a_hidden_tool_does_not_exist():
+    r = chatbot.answer("Introduce me", client=FakeClient([tool_call("request_intro", '{"email": "a@b.co", "message": "hi"}'),
+                                                          answer("Please write to him.")]))
+    assert r["pending"] == [] and "unknown tool" in r["steps"][0]["result"]["error"]
+    assert "request_intro" not in r["steps"][0]["result"]["error"].split("the tools are")[1]
+
+
+def test_dates_the_visitor_or_the_calendar_supplied_are_allowed():
+    today = datetime.date(2026, 12, 14)
+    ok = check_answer("I can't accept a January 15 start.", [], question="Can he start January 15?", today=today)
+    assert ok["supported"]
+    assert check_answer("Nothing was pushed yesterday, December 13.", [], today=today)["supported"]
+    assert check_answer("He decided 3 things and kept them in separate 2 files.", [], today=today)["supported"]
+    assert not check_answer("He shipped it on March 3.", [], question="When?", today=today)["supported"]
+
+
+def test_the_loop_stops_at_the_deadline():
+    r = run("hi", "s", "m", FakeClient([]), deadline=-1)
+    assert r["stopped_by"] == "deadline"

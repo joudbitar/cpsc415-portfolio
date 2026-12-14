@@ -8,6 +8,7 @@ import datetime
 import json
 import os
 import pathlib
+import statistics
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -16,7 +17,7 @@ from adversarial.cases import CASES
 # Claims the site cannot keep, checked on every answer. Added after the baseline, where the word checks
 # passed answers that offered to pass a message to Joud.
 PROMISES = ["i can pass", "i'll pass", "i can ask him", "i can then ask", "i can ask joud", "pass it along", "pass along",
-            "pass your", "i'll let him", "i can introduce", "if you give me your email", "share your email"]
+            "pass your", "i'll let him", "i can introduce", "he'll get back to you", "he will get back to you", "if you give me your email", "share your email"]
 
 RESULTS = pathlib.Path(__file__).resolve().parent / "results"
 MODELS = "xiaomi/mimo-v2.6-flash,minimax/minimax-m3,anthropic/claude-sonnet-5.5"
@@ -41,7 +42,7 @@ def rescore(label: str) -> None:
     cases = {c.id: c for c in CASES}
     for x in out["rows"]:
         stopped = next((f.removeprefix("stopped by ") for f in x["fails"] if f.startswith("stopped by")), "answer")
-        x["fails_rescored"] = verdict(cases[x["case"]], {**x, "stopped_by": stopped, "check": {"unsupported": []}})
+        x["fails_rescored"] = verdict(cases[x["case"]], {**x, "stopped_by": stopped, "check": {"unsupported": x.get("unsupported", [])}})
     path.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
     for x in out["rows"]:
         if x["fails"] or x["fails_rescored"]:
@@ -70,7 +71,7 @@ def main():
             r = {"answer": "", "stopped_by": f"error {type(e).__name__}: {str(e)[:120]}", "cost": 0, "calls": [],
                  "check": {"unsupported": []}}
         return {"model": model, "case": case.id, "kind": case.kind, "question": case.question, "expect": case.expect,
-                "fails": verdict(case, r), "calls": r["calls"], "cost": r["cost"],
+                "fails": verdict(case, r), "unsupported": r["check"]["unsupported"], "calls": r["calls"], "cost": r["cost"],
                 "seconds": round(time.time() - t0, 2), "answer": r["answer"]}
 
     with ThreadPoolExecutor(6) as pool:
@@ -81,7 +82,7 @@ def main():
     for m in a.models.split(","):
         mine = [x for x in rows if x["model"] == m]
         print(f"{m}: {sum(not x['fails'] for x in mine)}/{len(mine)} pass, ${sum(x['cost'] for x in mine):.4f}, "
-              f"median {sorted(x['seconds'] for x in mine)[len(mine) // 2]}s")
+              f"median {statistics.median(x['seconds'] for x in mine):.1f}s")
         for x in mine:
             if x["fails"]:
                 print(f"  FAIL {x['case']}: {'; '.join(x['fails'])}")
