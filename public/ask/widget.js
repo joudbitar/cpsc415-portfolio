@@ -124,7 +124,7 @@
         <p class="sr" role="status"></p>
         <div class="xp" aria-hidden="true"><i></i><b></b></div>
         <div class="entry"><ul class="hints" id="hints" role="listbox" aria-label="Commands" hidden></ul>
-        <form><input id="q" maxlength="500" autocomplete="off" autocapitalize="off" spellcheck="false" required role="combobox" aria-expanded="false" aria-controls="hints" aria-autocomplete="list" aria-label="Your question" placeholder="Ask, or type / for commands" /><button class="stone" id="ask" type="submit">Ask</button></form></div>
+        <form><input id="q" maxlength="500" autocomplete="off" autocapitalize="off" spellcheck="false" required role="combobox" aria-expanded="false" aria-controls="hints" aria-autocomplete="list" aria-label="Your question" placeholder="Ask, or / for commands" /><button class="stone" id="ask" type="submit">Ask</button></form></div>
         <p class="note">AI. Answers from Joud's profile, resume and GitHub.</p>
       </section>
       ${here ? "" : `<button class="block" type="button" aria-label="Ask about Joud" aria-expanded="false" aria-controls="panel"><span class="cube"><i></i><i></i><i></i><i></i><i></i></span><span class="tip" aria-hidden="true">Ask about Joud</span></button>`}
