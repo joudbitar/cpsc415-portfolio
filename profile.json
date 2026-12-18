@@ -1,6 +1,6 @@
 {
   "name": "Joud Bitar",
-  "summary": "Computer Science and Music student at Trinity College in Hartford, Connecticut. Grew up in Lebanon, then went to UWC Maastricht in the Netherlands. Builds software by directing AI coding agents and reviewing what they write.",
+  "summary": "Computer Science and Music student at Trinity College in Hartford, Connecticut. Grew up in Lebanon, then went to UWC Maastricht in the Netherlands. Builds software by directing AI coding agents and reviewing what they write. He is cracked at Claude Code. As of December 18, 2026 he has a 104-day Claude Code streak. In the last 90 days he made 1,803 commits on GitHub and opened 595 pull requests. Over the last 12 months that is 4,464 commits and 1,121 pull requests.",
   "projects": [
     {"name": "TrayPal", "status": "shipped", "url": "https://traypal.app",
      "what_is_this": "Dining analytics tools for university dining teams: every hall's menu with macros, reviews with photos, a suggestion feed, QR stickers on tables that turn a complaint into a post the dining team sees, and a command center for managers. Trinity Dining uses it. Trinity College is the only campus on it. Separately, a survey Joud's team ran at Trinity in May 2026 asked about the campus food itself, not TrayPal, and students scored that food 2.7 out of 5.",
@@ -35,17 +35,15 @@
     {"name": "Writing code by hand without an AI agent", "why": "He builds by directing agents and reviewing what they write. Solving problems by hand is something he is practising, not something he has shipped with."}
   ],
   "beyond_work": [
-    {"name": "UWC Lebanon", "what_is_this": "Head of Selections at UWC Lebanon, the Lebanese national committee of UWC, and on its Executive Board. UWC is a network of 18 international schools (uwc.org). He led the selection of 20+ full-ride scholars across two national cycles, and moved 30+ years of alumni records from spreadsheets into a database. He went to UWC Maastricht himself."},
-    {"name": "Teaching", "what_is_this": "Led 2 workshops for 50 students from 23 countries at (RE)Defining Equality, a UWC course in Austria."},
-    {"name": "Music", "what_is_this": "Studies music alongside computer science."},
+    {"name": "UWC Lebanon", "what_is_this": "Head of Selections at UWC Lebanon, the Lebanese national committee of UWC, and on its Executive Board. UWC is a network of 18 international schools (uwc.org). He led the selection of 20+ full-ride scholars across two national cycles, and moved 30+ years of alumni records from spreadsheets into a database. He also led 2 workshops for 50 students from 23 countries at (RE)Defining Equality, a UWC course in Austria. He went to UWC Maastricht himself."},
     {"name": "Guitar", "what_is_this": "Plays guitar, and built two tools for it. guitar-trainer is a page that listens through the mic during a drill (triads, scales, chord tones over ii V I) and marks every note right or wrong. spark-amp drives his Spark 2 amp from his laptop over Bluetooth, so he can switch tones and run the looper from the terminal. Both are public on GitHub."},
     {"name": "DJing", "what_is_this": "DJs parties at Trinity, as paid gigs. Before a party he sends guests a page where they propose songs to add or cut."},
     {"name": "Lifting", "what_is_this": "Lifts on an upper/lower split. His program lives in his own app, cut-coach, and a script pushes each day's workout to his Garmin watch, which guides him set by set."},
     {"name": "Tetris", "what_is_this": "Plays Tetris on Jstris as x3rB. His best 40-line sprint is 51.3 seconds and his best 20-line sprint is 31.9 seconds, across 1,259 games."},
     {"name": "Speedcubing", "what_is_this": "Solves a Rubik's cube. His best time is 13 seconds."},
-    {"name": "Typing", "what_is_this": "Types fast. On Monkeytype his best 15-second test is 160 words per minute at 99.5% accuracy. On TypeRacer his best race is 143 wpm, and his recent races average 126 wpm, across 461 races."},
-    {"name": "This assistant", "what_is_this": "His individual portfolio project for CPSC 415. He had it tested with trap questions written to make it say something false about him, and published the results with the failures included. Plain code checks every answer for commits, dates and repositories that no source supports."}
+    {"name": "Typing", "what_is_this": "Types fast. On Monkeytype his best 15-second test is 160 words per minute at 99.5% accuracy. On TypeRacer his best race is 143 wpm, and his recent races average 126 wpm, across 461 races."}
   ],
+  "this_assistant": "His individual portfolio project for CPSC 415. He had it tested with trap questions written to make it say something false about him, and published the results with the failures included. Plain code checks every answer for commits, dates and repositories that no source supports.",
   "repos": ["cpsc415-week01", "cpsc415-week02", "cpsc415-week03", "cpsc415-week04", "cpsc415-week05",
             "cpsc415-week08", "joudbitar", "Marwan-s-Schedule", "wakeman", "playlists", "joud-skills",
             "cut-coach", "casebooks", "leet-tracker", "shelly", "guitar-trainer", "spark-amp"]
