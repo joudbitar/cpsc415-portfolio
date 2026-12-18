@@ -3,7 +3,7 @@
 // Every texture is drawn here in code. The font is modified from Monocraft (OFL, see blockfont-LICENSE.txt).
 (() => {
   const DOWN = "The assistant is unavailable right now. You can write to Joud at jbitar@trincoll.edu.";
-  const EXAMPLES = ["What is TrayPal and who uses it?", "Can Joud build us a web app with Postgres?", "/help"];
+  const EXAMPLES = ["Why would a startup hire Joud?", "What does Joud do other than write code all day?", "What is TrayPal and who uses it?", "/help"];
 
   // ---- textures: 16 by 16 pixels, with the same noise on every load
   function texture(paint) {
