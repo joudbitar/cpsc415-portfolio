@@ -78,6 +78,6 @@ def test_the_not_yet_inventory_is_more_than_a_token():
     assert all(e["name"].strip() and len(e["why"].split()) >= 8 for e in entries)
 
 
-def test_the_profile_is_valid_json_with_the_same_projects_as_the_resume():
+def test_the_profile_is_valid_json_and_every_status_is_known():
     json.loads((ROOT / "profile.json").read_text())
     assert all(p["status"] in ("shipped", "learning") for p in chatbot.PROFILE["projects"])

@@ -272,6 +272,12 @@
   const COMMANDS = {
     help: { does: "list the commands", run: () => list("Commands", Object.entries(COMMANDS).map(([n, c]) => [span("gold", `/${n}${c.args ? ` ${c.args.join("|")}` : c.text ? ` ${c.text}` : ""}`), ` ${c.does}`])) },
     projects: { does: "what Joud has shipped", run: async () => list("Shipped projects", (await record()).projects.map((p) => [p.url ? link(p.url, p.name) : p.name])) },
+    project: { does: "the four questions for one project", text: "<name>", run: async (name) => {
+      const x = (await record()).projects.find((p) => p.name.toLowerCase() === name.toLowerCase());
+      if (!x) return bad(`No shipped project called ${name}. Type /projects for the list.`);
+      const asked = [["What is this?", "what_is_this"], ["Why this choice?", "why_this_choice"], ["What breaks?", "what_breaks"], ["What did I learn?", "what_did_i_learn"]];
+      list(x.name, asked.map(([label, key]) => [span("gold", label), ` ${x[key] || "Not written yet."}`]));
+    } },
     skills: { does: "skills, with the project behind each", run: async () => list("Skills", (await record()).skills.map((x) => [`${x.name} (${x.evidence})`])) },
     notyet: { does: "what he has skipped, and why", run: async () => list("Not yet", (await record()).not_yet.map((x) => [`${x.name}. ${x.why}`])) },
     tp: { does: "go to a page", args: Object.keys(PLACES), run: (to) => { play("warp"); good(`Teleported you to ${to}`); setTimeout(() => location.assign(PLACES[to]), 500); } },
