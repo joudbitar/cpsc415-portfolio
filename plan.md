@@ -88,3 +88,60 @@ Written on the due date, in the same session as the build. I asked for the whole
 
 ### Done when
 The no-key tests pass, the final run is recorded with its failures, and the four hosting checks pass against joudbitar.com/ask.
+
+## Week 7
+
+Implements the "Week 7: spoken interface" section of `spec.md`. This is a late submission. The lab was due November 9 and the Moodle cutoff is December 23, 2026, 12:00 PM. The plan is written and approved before any code in `voice/`, and the commit history shows the tests before the code.
+
+### Files
+- `voice/check.py`: `words`, `wer`, `compare` (behaviors 1, 2, 3).
+- `voice/transcribe.py`: one clip or an `expected.json` set through the transcription endpoint, on a named model (behavior 10).
+- `voice/speak.py`: text to audio, with the content-type check and the estimated cost (behaviors 4, 10).
+- `voice/spoken.py`: `for_speech(answer)` removes color codes and markdown and keeps three sentences (behavior 5).
+- `api/voice.py`: `POST /api/voice`, with `respond_voice(raw, content_type, origin, address)` kept separate from the HTTP handler so tests call it directly (behaviors 3 to 12).
+- `public/ask/widget.js`: the recorder, the file picker and the transcript line (behavior 11).
+- `vercel.json`: `api/voice.py` with `maxDuration` 90.
+- `voice/clips/`: two clips of my voice and `expected.json`, and the three fixture clips from the course repository for a baseline.
+- `voice/tests/test_check.py`, `test_spoken.py`, `test_speak.py`, `test_voice_route.py` (no key) and `test_eval.py` (billed).
+- `voice/CHECKS.md`: the per-clip table, the two spoken answers, the lint, the browser run and the "One turn" section.
+- `.claude/hooks/guard.py` and `.claude/settings.json`, copied from the course's `examples/guardrail-hook/`. They are not in this repository yet.
+- `tests/test_browser.py`: the last three assertions for the voice upload.
+
+### Order of work
+1. Record the two clips. Write `voice/clips/expected.json` first, with the words that must survive. Commit it before any model hears a clip.
+2. Tests for the checker against a stub that raises `NotImplementedError`. Run them red. Commit. Then `check.py`, green. Commit.
+3. Tests for `spoken.py`, `speak.py` (content-type check, with a patched client) and `respond_voice` (empty transcript, wrong type, oversize body, a patched transcriber and speaker). Red, commit. Then the code, green, commit.
+4. The billed eval: five clips on two models, one transcription each. Write the table. Commit.
+5. The two spoken answers. Record characters, bytes, estimated cost and seconds. Listen to both. Commit.
+6. The recorder in the widget, the route on Vercel, the browser check. One real turn through the microphone, recorded as "One turn". Merge through a pull request reviewed against `REVIEW.md`, then tag `week07-submitted`.
+
+### Risks
+- A transcriber that turns "Joud" into another word. The chatbot would then answer a different question, and the checker only knows this for my own clips. The page shows the transcript so the visitor can see it.
+- Whisper appends "Music" to trailing silence. I record without a long tail, and a clip that needs a higher tolerance gets it in `expected.json` with a note.
+- The browser records `audio/webm` or `audio/mp4`, and the model may reject a format. The route maps the type and treats a rejection as an empty transcript.
+- The speech reply carries no bill. The cost is estimated from the catalog price. I check one against the generation record.
+- A visitor who holds the button down. The 4 MB and 30 second caps and the rate limit are the guard, and the key's credit limit is the cap that always holds.
+- The existing `api/chat.py` accepts 4 KB bodies. Voice is a separate function file with its own limit, so the chat route does not change.
+- The rewrite from joudbitar.com covers `/api/chat` only. `/api/voice` needs a rewrite in the private site repository, or the microphone works only on the Vercel address. I do that in the site repository after the pull request merges.
+
+### Questions asked about this plan
+These are for me to answer before I approve it. I answer in my own words.
+- If the transcriber turns my name into a different word, what does the chatbot do with the question, and which test notices?
+- What does one voice turn cost on these models, and what happens if a visitor holds the button down for a minute?
+- What does the server do with a recording in a format the model rejects?
+
+### Proof
+**No-key tests** (`pytest -m "not needs_key"`, free, under a second). They prove the program's own decisions and call no model.
+1. Checker: a perfect transcript scores 0.0. One wrong word in thirteen scores 0.077 and passes the default tolerance. The empty reply scores 1.0 with `empty: true` and does not raise. A name in `must_contain` that went missing fails the clip even at a low rate. A number read as words is a miss. Spacing and case do not count.
+2. Spoken form: color codes, markdown and a fourth sentence are removed. An answer with no full stop is kept whole.
+3. Speaker: a JSON reply, or any content type that is not audio, raises with the provider's message and writes nothing.
+4. Route, with the transcriber, answerer and speaker replaced by fakes: an empty transcript gives the "didn't catch that" answer and no answer call is made. A 5 MB body gets 413. An unknown content type gets 415. A foreign origin gets 403. A speech failure still returns the transcript and the written answer. The key and model names appear in no response body.
+5. The existing 70-odd tests still pass, and `ruff check .` is clean.
+
+**Billed eval** (`voice/tests/test_eval.py` and `python3 -m voice.transcribe --set ...`, skipped without a key). It proves the real models hear my voice, which no fake can.
+- 5 clips (my two and the course's three) on 2 transcribers, one call each: about $0.0025 in all, most of it Scribe.
+- 2 speech calls on one answer of about 300 characters, one per model: about $0.017, most of it ElevenLabs.
+- One real turn through the browser: about $0.006.
+- Total: about $0.03, and under $0.05 if a clip has to be re-recorded. Each clip is transcribed once per model and never inside a test loop.
+
+**Approved by:** ____ (pending Joud)

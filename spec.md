@@ -73,7 +73,7 @@ Vercel, because joudbitar.com is already there and a rewrite keeps the page on t
 - **Any other fabrication:** cannot be detected at run time. The adversarial test set is the check, and its failures are recorded.
 
 ## Out of scope
-General questions, memory between questions, booking or email, streaming, a database beyond the one list of messages. The spoken interface from the Week 7 lab is not built.
+General questions, memory between questions, booking or email, streaming, a database beyond the one list of messages. The spoken interface is Week 7, below.
 
 ## Changes from the October 5 spec
 - The chatbot has its own public repository. The October spec put it in the site repository.
@@ -114,3 +114,57 @@ General questions, memory between questions, booking or email, streaming, a data
 
 ### Out of scope
 Private repositories, writing to GitHub, a confirmation screen for intros, the voice path (see the intent).
+
+## Week 7: spoken interface
+
+Implements `intent/voice.md`. A visitor asks a question out loud, the server transcribes it, the chatbot answers through the same function as a typed question, and the answer is spoken back.
+
+### Component: transcriber (`voice/transcribe.py`)
+- **What it does:** sends one recording to OpenRouter's transcription endpoint and returns the text, the audio seconds, the cost and the seconds the call took. It makes one call per clip per model.
+- **Language:** Python 3.13, same as the chatbot. **Why:** the transcriber is called from `api/voice.py`, which is Python on Vercel, and the checker's tests are the same pytest run. Java was the alternative and would need a second runtime for one function.
+- **Model:** `openai/whisper-large-v3-turbo`, priced per second of audio. **Compared with:** `elevenlabs/scribe-v2` on every clip. Whisper is the default because it costs about a eighteenth as much. If Scribe gets my name or a number right on my own clips and Whisper does not, the default changes and the reason goes in `voice/CHECKS.md`.
+
+### Component: speaker (`voice/speak.py`)
+- **What it does:** sends text to OpenRouter's speech endpoint and returns the audio bytes, the characters, the byte count, the estimated cost and the seconds. The reply carries no usage object, so the cost is the catalog price per character times the characters, marked as estimated.
+- **Language:** Python 3.13. **Why:** same as above.
+- **Model:** `microsoft/mai-voice-2.1-flash` with the voice `en-US-Harper:MAI-Voice-2.1-Flash`. **Compared with:** `elevenlabs/eleven-v4-turbo` with the voice `george`, on the same answer. The class model is the default because it costs about a third as much per character.
+
+### Component: checker (`voice/check.py`)
+- **What it does:** compares a transcript with the text I wrote first. It returns the word error rate, the words that had to survive and did not, and whether the transcript is empty. Plain code, no model, no key.
+- **Language:** Python 3.13, standard library only.
+- **Model:** none.
+
+### Component: route and page
+- **What it does:** `POST /api/voice` in `api/voice.py` takes the recording as the body, with the content type naming the format. It transcribes, sends the transcript through the same `respond` function that `api/chat.py` uses for a typed question, shortens the reply for speech, speaks it, and returns JSON with the transcript, the answer, the audio as base64 and the three costs. The recorder is added to `public/ask/widget.js` next to the typed box, with a file picker as the fallback.
+- **Language:** Python for the route, plain JavaScript for the recorder, as in Week 8. **Why:** the same function and the same page, so no second deploy.
+- **Model:** none of its own.
+
+### Dependencies
+- `openrouter`, already in `requirements.txt` since Week 8. **Reason:** it carries both audio endpoints, `client.stt.create_transcription` and `client.tts.create_speech`, so no second library is needed. The browser's `MediaRecorder` needs none. `pytest` and `ruff` for development.
+
+### Behaviors
+1. **The transcript is checked in code.** `check.compare(expected, got, must_contain, max_wer)` returns `{ok, wer, missing, empty}`. The word error rate is edits per expected word. The default tolerance is 0.15, because one wrong word in a thirteen-word question is 0.077 and three is 0.23. A clip may raise its own tolerance in `expected.json`, with a note saying why.
+2. **Words that must survive.** `must_contain` lists my name, a project name and a number. A word missing from the transcript fails the clip even when the rate is inside the tolerance. Spacing and case are ignored, so "CPSC415" counts as "CPSC 415". A number read as words ("four fifteen") is a miss.
+3. **The empty transcript is a failed transcript, not a crash.** An empty or missing text scores a word error rate of 1.0 and `empty: true`. On the route, the visitor sees "I didn't catch that. Please try again, or type your question." and no model is called for the answer.
+4. **A reply that is not audio is an error.** If the speech endpoint answers with JSON or any content type that is not audio, `speak()` raises with the provider's message and saves nothing as audio. The route still returns the transcript and the written answer, with `audio_b64: null` and a line saying speech failed.
+5. **The spoken answer is at most three sentences.** The route takes the chatbot's answer, removes Minecraft color codes and markdown, and keeps the first three sentences before speaking. The written answer in the response is the full one.
+6. **The spoken answer is the chatbot's answer.** The route calls `api.chat.respond` with the transcript as the question, so the claim check, the refusal rules, the rate limit and the "nothing has been sent" guard apply to speech too. A spoken answer that names a commit no tool returned is replaced by the same fixed sentence.
+7. **The key stays on the server.** The browser sends only audio and receives only text, audio and costs. It never gets the key, the provider's name or a model name. The browser check asserts this.
+8. **A recording is capped.** The body is at most 4 MB (Vercel's request limit is 4.5 MB) and at most 30 seconds, and the format must be one of `webm`, `wav`, `mp3`, `ogg`, `m4a`, `flac`. A larger body gets 413 and an unknown type gets 415, both before any model call. The page stops recording at 30 seconds.
+9. **One model call per step.** A turn makes one transcription, one chat answer (and the tool calls the chat loop already allows) and one speech call. Nothing loops. The route shares the 10 a minute rate limit with typed questions, and the transcript is cut to 500 characters like a typed one.
+10. **The costs are returned.** The response carries the transcription cost (from the reply's `usage.cost`), the chat cost (from the chatbot's trace) and the speech cost (estimated from characters), and their total. `voice/CHECKS.md` records one real turn.
+11. **The transcript is shown.** The page prints the transcript above the answer, so a visitor sees when they were heard wrongly.
+12. **Fixture clips are WAV.** My own clips are recorded as 16 kHz mono WAV. A browser recording arrives as `webm` or `mp4`, and the route maps its content type to a format.
+
+### Failure handling
+- **Missing key:** the route returns the same unavailable message as the typed path and logs the error type.
+- **Transcription error or timeout:** 503 with the unavailable message. No answer is attempted.
+- **Speech error:** 200 with the transcript and the written answer, `audio_b64: null` and `tts_error` set. The visitor can read the answer.
+- **A recording the model rejects or cannot read:** treated as an empty transcript (behavior 3).
+- **The transcript is wrong but not empty:** cannot be detected at run time except by the page showing it. The clips and `voice/CHECKS.md` are the check.
+
+### Out of scope
+Streaming, barge-in, a language other than English, and any voice that imitates a real person.
+
+### Hosting
+The hosting decision for the whole site is in "Hosting" above. This lab adds the per-turn cost to it once `voice/CHECKS.md` has the number.
