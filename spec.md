@@ -122,7 +122,7 @@ Implements `intent/voice.md`. A visitor asks a question out loud, the server tra
 ### Component: transcriber (`voice/transcribe.py`)
 - **What it does:** sends one recording to OpenRouter's transcription endpoint and returns the text, the audio seconds, the cost and the seconds the call took. It makes one call per clip per model.
 - **Language:** Python 3.13, same as the chatbot. **Why:** the transcriber is called from `api/voice.py`, which is Python on Vercel, and the checker's tests are the same pytest run. Java was the alternative and would need a second runtime for one function.
-- **Model:** `openai/whisper-large-v3-turbo`, priced per second of audio. **Compared with:** `elevenlabs/scribe-v2` on every clip. Whisper is the default because it costs about a eighteenth as much. If Scribe gets my name or a number right on my own clips and Whisper does not, the default changes and the reason goes in `voice/CHECKS.md`.
+- **Model:** `openai/whisper-large-v3-turbo`, priced per second of audio. **Compared with:** `elevenlabs/scribe-v2` on every clip. Whisper is the default because it costs about one eighteenth as much. If Scribe gets my name or a number right on my own clips and Whisper does not, the default changes and the reason goes in `voice/CHECKS.md`.
 
 ### Component: speaker (`voice/speak.py`)
 - **What it does:** sends text to OpenRouter's speech endpoint and returns the audio bytes, the characters, the byte count, the estimated cost and the seconds. The reply carries no usage object, so the cost is the catalog price per character times the characters, marked as estimated.
