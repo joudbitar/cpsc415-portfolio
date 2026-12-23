@@ -184,10 +184,12 @@ def test_a_spoken_question_is_answered_and_the_key_never_reaches_the_browser(how
         context = browser.new_context()
         page = context.new_page()
         context.grant_permissions(["microphone"], origin=URL.rstrip("/"))
-        requests, kinds, replies = [], [], []
+        requests, kinds = [], []
+        # Chromium drops the reply from its inspector cache after a large upload, so the page keeps a copy
+        page.add_init_script("""const real = window.fetch; window.fetch = async (...a) => { const r = await real(...a);
+            if (String(a[0]).endsWith("/api/voice")) window.voiceReply = await r.clone().json(); return r; }""")
         page.on("request", lambda r: requests.append((r.url, r.headers.get("authorization"))))
         page.on("request", lambda r: kinds.append(r.headers.get("content-type")) if r.url.endswith("/api/voice") else None)
-        page.on("response", lambda r: replies.append(r) if r.url.endswith("/api/voice") else None)
         if os.environ.get("LOCAL"):
             page.route("**/ask/widget.js", lambda r: r.fulfill(path=ASK / "widget.js", content_type="text/javascript"))
             page.route("**/api/voice", lambda r: r.fulfill(json={
@@ -205,7 +207,7 @@ def test_a_spoken_question_is_answered_and_the_key_never_reaches_the_browser(how
         page.wait_for_selector(".a[data-state=done], .a[data-state=error]", timeout=90_000)
         state, asked, out = page.get_attribute(".a", "data-state"), page.inner_text(".you").lower(), page.inner_text(".a").lower()
         source = page.content() + page.evaluate("fetch('/ask/widget.js').then((r) => r.text())")
-        body = replies[0].json()
+        body = page.evaluate("window.voiceReply")
         browser.close()
     print(kinds, body["transcript"], "|", body["answer"], "|", body["cost"], body["tts_error"])
     assert state == "done", out
