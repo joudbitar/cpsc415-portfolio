@@ -83,6 +83,8 @@
     .hints li[aria-selected=true] .name { color: #ffff55; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .note { font-size: 12px; line-height: 14px; color: #3f3f3f; margin: 8px 2px 0; }
+    .clip { text-decoration: underline; cursor: pointer; } .clip:focus-within { color: #000; }
+    #mic[aria-pressed=true] { background-color: #c33; background-blend-mode: multiply; }
     .you { color: #fff; } .who { color: #ffff55; } .you .who { color: #55ffff; }
     .a { white-space: pre-line; }
     /* the game's chat colors; its shadow is the same color at a quarter of the brightness */
@@ -125,8 +127,8 @@
         <p class="sr" role="status"></p>
         <div class="xp" aria-hidden="true"><i></i><b></b></div>
         <div class="entry"><ul class="hints" id="hints" role="listbox" aria-label="Commands" hidden></ul>
-        <form><input id="q" maxlength="500" autocomplete="off" autocapitalize="off" spellcheck="false" required role="combobox" aria-expanded="false" aria-controls="hints" aria-autocomplete="list" aria-label="Your question" placeholder="Ask, or / for commands" /><button class="stone" id="ask" type="submit">Ask</button></form></div>
-        <p class="note">AI. Answers from Joud's profile, resume and GitHub.</p>
+        <form><input id="q" maxlength="500" autocomplete="off" autocapitalize="off" spellcheck="false" required role="combobox" aria-expanded="false" aria-controls="hints" aria-autocomplete="list" aria-label="Your question" placeholder="Ask, or / for commands" /><button class="stone" id="mic" type="button" aria-pressed="false">Speak</button><button class="stone" id="ask" type="submit">Ask</button></form></div>
+        <p class="note">AI. Answers from Joud's profile, resume and GitHub. <label class="clip">Send a recording<input class="sr" id="clip" type="file" accept="audio/*" /></label></p>
       </section>
       <button class="block" type="button" aria-label="Ask about Joud" aria-expanded="false" aria-controls="panel"><span class="cube"><i></i><i></i><i></i><i></i><i></i></span><span class="tip" aria-hidden="true">Ask about Joud</span></button>
     </div>`;
@@ -435,6 +437,69 @@
     busy = ask.disabled = false;
     experience(false);
   }
+
+  // ---- speaking: the page sends only the recording and gets back text and sound
+  const mic = $("#mic"), clip = $("#clip"), RECORD_MS = 30_000;
+  let recorder, player;
+  async function speakUp(recording, kind) {
+    if (busy) return;
+    if (recording.size > 4 * 1024 * 1024) return bad("That recording is too big. Please keep it under 30 seconds.");
+    examples.remove();
+    busy = ask.disabled = mic.disabled = true;
+    const asked = span("words", "..."), text = span("words", "");
+    line("you", span("who", "<You> "), asked);
+    const reply = line("a", span("who", "<Joudbot> "), text);
+    reply.dataset.state = "waiting";
+    status.textContent = "Listening to your recording";
+    const stop = scramble(text);
+    experience(true);
+    let r = {}, ok = false;
+    try {
+      const res = await fetch("/api/voice", { method: "POST", headers: { "Content-Type": kind }, body: recording });
+      r = await res.json();
+      ok = res.ok;
+    } catch { /* the visitor sees DOWN */ }
+    stop();
+    play(ok ? "pop" : "bass");
+    asked.textContent = r.transcript || "(nothing heard)";
+    const words = r.answer || DOWN;
+    status.textContent = `You asked: ${r.transcript || "nothing heard"}. ` + paint(words).map(([, t]) => t).join("");
+    reply.dataset.state = ok ? "typing" : "error";
+    if (r.audio_b64 && !muted) {
+      player?.pause();
+      player = new Audio(`data:audio/mpeg;base64,${r.audio_b64}`);
+      player.play().catch(() => {});                              // a browser may block sound; the words are on the page
+    }
+    await type(text, words);
+    reply.dataset.state = ok ? "done" : "error";
+    if (r.tts_error) say(r.tts_error);
+    if (ok && r.draft) offer(r.draft);
+    busy = ask.disabled = mic.disabled = false;
+    experience(false);
+  }
+  async function record30() {
+    if (recorder?.state === "recording") return recorder.stop();
+    if (busy) return;
+    player?.pause();
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return bad("I can't use the microphone here. Send a recording below, or type your question."); }
+    const parts = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = (e) => parts.push(e.data);
+    const limit = setTimeout(() => recorder.stop(), RECORD_MS);
+    recorder.onstop = () => {
+      clearTimeout(limit);
+      stream.getTracks().forEach((t) => t.stop());
+      mic.textContent = "Speak"; mic.setAttribute("aria-pressed", false);
+      const kind = recorder.mimeType || "audio/webm";
+      speakUp(new Blob(parts, { type: kind }), kind);
+    };
+    recorder.start();
+    mic.textContent = "Stop"; mic.setAttribute("aria-pressed", true);
+    status.textContent = "Recording. Press Stop when you are done.";
+  }
+  mic.addEventListener("click", record30);
+  clip.addEventListener("change", () => { const f = clip.files[0]; clip.value = ""; if (f) speakUp(f, f.type || "audio/mpeg"); });
 
   function toggle(open) {
     play(open ? "pop" : "click");

@@ -102,7 +102,7 @@ Implements the "Week 7: spoken interface" section of `spec.md`. This is a late s
 - `public/ask/widget.js`: the recorder, the file picker and the transcript line (behavior 11).
 - `vercel.json`: `api/voice.py` with `maxDuration` 90.
 - `voice/clips/`: two clips of my voice and `expected.json`, and the three fixture clips from the course repository for a baseline.
-- `voice/tests/test_check.py`, `test_spoken.py`, `test_speak.py`, `test_voice_route.py` (no key) and `test_eval.py` (billed).
+- `voice/tests/test_check.py`, `test_spoken.py`, `test_speak.py`, `test_voice_route.py` (no key) and `test_voice_eval.py` (billed).
 - `voice/CHECKS.md`: the per-clip table, the two spoken answers, the lint, the browser run and the "One turn" section.
 - `.claude/hooks/guard.py` and `.claude/settings.json`, copied from the course's `examples/guardrail-hook/`. They are not in this repository yet.
 - `tests/test_browser.py`: the last three assertions for the voice upload.
@@ -137,7 +137,7 @@ Implements the "Week 7: spoken interface" section of `spec.md`. This is a late s
 4. Route, with the transcriber, answerer and speaker replaced by fakes: an empty transcript gives the "didn't catch that" answer and no answer call is made. A 5 MB body gets 413. An unknown content type gets 415. A foreign origin gets 403. A speech failure still returns the transcript and the written answer. The key and model names appear in no response body.
 5. The existing 70-odd tests still pass, and `ruff check .` is clean.
 
-**Billed eval** (`voice/tests/test_eval.py` and `python3 -m voice.transcribe --set ...`, skipped without a key). It proves the real models hear my voice, which no fake can.
+**Billed eval** (`voice/tests/test_voice_eval.py` and `python3 -m voice.transcribe --set ...`, skipped without a key). It proves the real models hear my voice, which no fake can.
 - 5 clips (my two and the course's three) on 2 transcribers, one call each: about $0.0025 in all, most of it Scribe.
 - 2 speech calls on one answer of about 300 characters, one per model: about $0.017, most of it ElevenLabs.
 - One real turn through the browser: about $0.006.

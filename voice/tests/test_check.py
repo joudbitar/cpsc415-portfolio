@@ -1,6 +1,15 @@
 """No-key tests for the transcript checker, from the course example, plus the numbers in spec.md."""
 from voice.check import compare, wer, words
 
+SAID = "My name is Ken Kousen and I teach CPSC 415 at Trinity College."
+
+
+def test_words_ignore_case_and_punctuation():
+    assert words("Hello, World!  It's 415.") == ["hello", "world", "it's", "415"]
+
+
+def test_perfect_transcript_scores_zero():
+    assert wer(SAID, SAID) == 0.0
     assert wer(SAID, "my name is ken kousen, and i teach cpsc 415 at trinity college") == 0.0
 
 
