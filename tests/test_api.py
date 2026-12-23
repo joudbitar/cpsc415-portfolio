@@ -220,7 +220,7 @@ def test_a_slow_answer_is_not_asked_again(monkeypatch):
 
 def test_tidy_and_tint_leave_names_times_and_ranges_alone():
     assert colors.plain(colors.tidy("§6eBay§r at §e6AM§r, 2023 – 2027 – so far")) == "eBay at 6AM, 2023 – 2027, so far"
-    assert colors.tint("In 14, GPA 3.7, see traypal.app", chat.chatbot.PROFILE) == "In §e14§r, GPA §e3.7§r, see traypal.app"
+    assert colors.tint("In 14, rating 4.2, see traypal.app", chat.chatbot.PROFILE) == "In §e14§r, rating §e4.2§r, see traypal.app"
 
 
 def test_a_sign_without_its_color_keeps_the_first_letter():
