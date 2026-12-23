@@ -4,3 +4,6 @@ adversarial
 tests
 tools/tests
 tools/*.json
+voice/clips
+voice/*.json
+voice/*.mp3

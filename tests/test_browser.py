@@ -169,3 +169,51 @@ def test_the_page_answers_and_the_key_never_reaches_the_browser():
     assert all(auth is None for _, auth in requests)                                 # no Authorization header left the browser
     assert all("openrouter" not in url for url, _ in requests)                       # the browser never called the provider
     assert any(url.endswith("/api/chat") for url, _ in requests)                     # it called our function
+
+
+CLIP = ASK.parents[1] / "voice" / "clips" / "clip-02.wav"          # "Have you ever deployed anything with Kubernetes? ..."
+
+
+@pytest.mark.parametrize("how", ["upload", "microphone"])
+def test_a_spoken_question_is_answered_and_the_key_never_reaches_the_browser(how):
+    """Two billed turns against a live URL. With LOCAL=1 the route is a fixture. Chromium plays the clip into a fake microphone."""
+    sync = pytest.importorskip("playwright.sync_api")
+    with sync.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
+                                          f"--use-file-for-fake-audio-capture={CLIP}%noloop"])
+        context = browser.new_context()
+        page = context.new_page()
+        context.grant_permissions(["microphone"], origin=URL.rstrip("/"))
+        requests, kinds = [], []
+        # Chromium drops the reply from its inspector cache after a large upload, so the page keeps a copy
+        page.add_init_script("""const real = window.fetch; window.fetch = async (...a) => { const r = await real(...a);
+            if (String(a[0]).endsWith("/api/voice")) window.voiceReply = await r.clone().json(); return r; }""")
+        page.on("request", lambda r: requests.append((r.url, r.headers.get("authorization"))))
+        page.on("request", lambda r: kinds.append(r.headers.get("content-type")) if r.url.endswith("/api/voice") else None)
+        if os.environ.get("LOCAL"):
+            page.route("**/ask/widget.js", lambda r: r.fulfill(path=ASK / "widget.js", content_type="text/javascript"))
+            page.route("**/api/voice", lambda r: r.fulfill(json={
+                "transcript": "Have you used Kubernetes?", "answer": "He has not used §bKubernetes§r.", "audio_b64": "SUQz",
+                "tts_error": None, "cost": {"total": 0.004}}))
+        page.goto(URL)
+        page.click(".block")
+        if how == "upload":
+            page.set_input_files("#clip", CLIP)
+        else:
+            page.click("#mic")
+            page.locator("#mic", has_text="Stop").wait_for()
+            page.wait_for_timeout(2_000 if os.environ.get("LOCAL") else 9_000)
+            page.click("#mic")
+        page.wait_for_selector(".a[data-state=done], .a[data-state=error]", timeout=90_000)
+        state, asked, out = page.get_attribute(".a", "data-state"), page.inner_text(".you").lower(), page.inner_text(".a").lower()
+        source = page.content() + page.evaluate("fetch('/ask/widget.js').then((r) => r.text())")
+        body = page.evaluate("window.voiceReply")
+        browser.close()
+    print(kinds, body["transcript"], "|", body["answer"], "|", body["cost"], body["tts_error"])
+    assert state == "done", out
+    assert "kubernetes" in asked and any(w in out for w in ["not ", "n't", "no", "hasn"])
+    assert body["audio_b64"]                                                         # sound came back
+    assert kinds[0].startswith("audio/wav" if how == "upload" else "audio/webm")
+    assert not any(w in source for w in ["sk-or", "openrouter", "mimo", "whisper-large", "mai-voice"])
+    assert all(auth is None for _, auth in requests)
+    assert all("openrouter" not in url for url, _ in requests)

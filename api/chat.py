@@ -107,7 +107,8 @@ def log(r: dict) -> None:
     print(json.dumps({"stopped_by": r["stopped_by"], "calls": r["calls"], "cost": r["cost"], "check": r["check"]}))
 
 
-def respond(raw: bytes, origin: str | None, address: str) -> tuple[int, dict]:
+def respond(raw: bytes, origin: str | None, address: str, trace: dict | None = None) -> tuple[int, dict]:
+    """The voice route passes a trace. It has counted the visitor already, and it wants the cost back."""
     if not allowed_origin(origin):
         return 403, {"answer": "This assistant only answers on joudbitar.com."}
     if len(raw) > MAX_BODY:
@@ -121,13 +122,15 @@ def respond(raw: bytes, origin: str | None, address: str) -> tuple[int, dict]:
             raise TypeError("question must be a string")
     except (ValueError, KeyError, TypeError):
         return 400, {"answer": "Please send a question."}
-    if too_many(address):
+    if trace is None and too_many(address):
         return 429, {"answer": "That is a lot of questions in one minute. Please wait a moment and ask again."}
     try:
         r = ask(question)
     except Exception as e:  # noqa: BLE001  (the visitor sees one sentence, the log gets the type)
         print(f"chat error: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr)
         return 503, {"answer": DOWN}
+    if trace is not None:
+        trace["cost"] = r["cost"]
     if r["stopped_by"] == "rejected":
         return 400, {"answer": r["answer"]}
     if not r["answer"] and not r["pending"]:

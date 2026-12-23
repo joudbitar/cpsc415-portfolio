@@ -20,6 +20,12 @@ vercel env run -e production -- .venv/bin/python messages.py               # rea
 - Never commit `.env` or `.claude/settings.local.json`. No API key in the repository.
 - Week 8: the chatbot's tools live in tools/. Stages assigned: intent, spec,
   plan, tests.
+- Week 7: the spoken interface lives in voice/. Stages assigned: intent, spec,
+  plan, tests. Transcription and speech calls are billed: one transcription per clip
+  and model, one speech call per answer, never a model call inside a loop of tests.
+  Fixture clips are WAV; expected.json is written by a person before the model
+  hears it. The spoken answer is the chatbot's answer, so the refuse-to-fabricate
+  rule applies to what is said aloud exactly as to what is typed.
 - Code changes go through a pull request reviewed against REVIEW.md.
 - Joud writes the four-question annotations himself. Do not draft them in his name.
 - The model never runs anything. Every tool request is validated and run (or
