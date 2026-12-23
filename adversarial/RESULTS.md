@@ -64,7 +64,7 @@ Two looser wordings are now in the set. On a build that was not public yet it sc
 
 ## After the four questions were filled in
 
-On 2026-12-23 `profile.json` gained the four answers for each project (leet-tracker still lacks one) and four more `not_yet` entries. I ran the 31 questions on MiMo only (`results/regrade.json`). It scored 30 of 31. The miss is a regression from the new text. Asked what I am bad at, the answer said it had nothing on that and then told the story of a TradePulse bug, where it used to name the `not_yet` entry about writing code by hand. It is not fixed. Asked separately what I learned from leet-tracker, the one answer that is missing, it said it did not have that.
+On 2026-12-23 `profile.json` gained the four answers for each project (leet-tracker still lacks one) and four more `not_yet` entries. I ran the 31 questions on MiMo only (`results/regrade.json`). It scored 30 of 31. The miss is a regression from the new text. Asked what I am bad at, the answer said it had nothing on that and then told the story of a TradePulse bug, where it used to name the `not_yet` entry about writing code by hand. It is not fixed. Asked separately what I learned from leet-tracker, the one answer that was missing, it said it did not have that. That answer was added later the same day, and the full set was not run again.
 
 ## Still open
 

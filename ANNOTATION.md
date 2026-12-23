@@ -1,6 +1,6 @@
 # Four-question annotation
 
-How this was written: Claude Code collected the facts from my repositories. The answers to the last three questions were then drafted with an AI assistant from those facts, and I submitted them. The "What is this?" lines come from `profile.json` and the README. The same answers are in `profile.json`, where the chatbot reads them.
+How this was written: Claude Code collected the facts from my repositories. The answers to the last three questions were then drafted with an AI assistant from those facts, and I submitted them. The last answer, what I learned from leet-tracker, was written by Claude Code at my request from [pull request 8](https://github.com/joudbitar/leet-tracker/pull/8) and [pull request 9](https://github.com/joudbitar/leet-tracker/pull/9). The "What is this?" lines come from `profile.json` and the README. The same answers are in `profile.json`, where the chatbot reads them.
 
 ## TrayPal
 
@@ -40,7 +40,7 @@ How this was written: Claude Code collected the facts from my repositories. The 
 
 **What breaks?** The leaderboard relies on users honestly reporting which problems they've solved, so its accuracy can't be guaranteed.
 
-**What did I learn?** Not answered yet.
+**What did I learn?** Two good features can cancel each other out. I built a game where you guess a problem's pattern before opening it, then grouped the plan by pattern. The heading gave away the answer, so I removed the game.
 
 ## cut-coach
 

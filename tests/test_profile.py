@@ -64,8 +64,6 @@ def test_a_written_answer_is_a_real_sentence():
                 assert isinstance(proj[f], str) and len(proj[f].split()) >= 8, (proj["name"], f)
 
 
-# One answer is still open. The strict mark fails the run once it is written, so the mark gets removed.
-@pytest.mark.xfail(reason="leet-tracker has no what_did_i_learn yet", strict=True)
 def test_every_project_answers_all_four_questions():
     for proj in chatbot.PROFILE["projects"]:
         assert all(proj.get(f, "").strip() for f in FIELDS), proj["name"]

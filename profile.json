@@ -24,6 +24,7 @@
      "what_is_this": "A NeetCode-150 tracker that paces you to your interview date.",
      "why_this_choice": "I chose Firebase over Supabase because I had already reached Supabase's free project limit.",
      "what_breaks": "The leaderboard relies on users honestly reporting which problems they've solved, so its accuracy can't be guaranteed.",
+     "what_did_i_learn": "Two good features can cancel each other out. I built a game where you guess a problem's pattern before opening it, then grouped the plan by pattern. The heading gave away the answer, so I removed the game.",
      "skills": ["Firebase"]},
     {"name": "cut-coach", "status": "shipped", "url": null,
      "what_is_this": "The app he ran his diet with until December 2026: meal logging, weight trends, and training pushed to his Garmin watch. Next.js and Supabase.",
