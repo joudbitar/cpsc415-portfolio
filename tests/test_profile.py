@@ -1,6 +1,6 @@
 """The four-question annotation: what_is_this, why_this_choice, what_breaks, what_did_i_learn.
 
-The answers are Joud's own words. These tests check that they are carried to the prompt and the page
+ANNOTATION.md says how the answers were written. These tests check that they are carried to the prompt and the page
 once they are in profile.json, and that the file is complete before the regrade.
 """
 import copy
@@ -64,14 +64,13 @@ def test_a_written_answer_is_a_real_sentence():
                 assert isinstance(proj[f], str) and len(proj[f].split()) >= 8, (proj["name"], f)
 
 
-# Complete only when Joud has written his answers. Remove the xfail marks once profile.json is full.
-@pytest.mark.xfail(reason="Joud's own answers are not in profile.json yet", strict=False)
+# One answer is still open. The strict mark fails the run once it is written, so the mark gets removed.
+@pytest.mark.xfail(reason="leet-tracker has no what_did_i_learn yet", strict=True)
 def test_every_project_answers_all_four_questions():
     for proj in chatbot.PROFILE["projects"]:
         assert all(proj.get(f, "").strip() for f in FIELDS), proj["name"]
 
 
-@pytest.mark.xfail(reason="the not_yet inventory has one entry", strict=False)
 def test_the_not_yet_inventory_is_more_than_a_token():
     entries = chatbot.PROFILE["not_yet"]
     assert len(entries) >= 5
