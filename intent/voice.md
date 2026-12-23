@@ -37,4 +37,4 @@ The spoken answer is the chatbot's answer. The rule against making things up app
 - Whether the chatbot's answers need a separate short form for speech, or whether trimming to three sentences is enough.
 - Whether the deployed site should offer the microphone at all, given the cost per visitor. The hosting decision uses the number from this lab.
 
-**Approved by:** ____ (pending Joud)
+**Approved by:** Joud Bitar, 2026-12-23

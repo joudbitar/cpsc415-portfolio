@@ -125,10 +125,9 @@ Implements the "Week 7: spoken interface" section of `spec.md`. This is a late s
 - The rewrite from joudbitar.com covers `/api/chat` only. `/api/voice` needs a rewrite in the private site repository, or the microphone works only on the Vercel address. I do that in the site repository after the pull request merges.
 
 ### Questions asked about this plan
-These are for me to answer before I approve it. I answer in my own words.
-- If the transcriber turns my name into a different word, what does the chatbot do with the question, and which test notices?
-- What does one voice turn cost on these models, and what happens if a visitor holds the button down for a minute?
-- What does the server do with a recording in a format the model rejects?
+- If the transcriber turns my name into a different word, what does the chatbot do with the question, and which test notices? *The chatbot could answer the wrong question or fail to recognize who the visitor is asking about. The transcription tests using my own recordings would catch this for the tested examples.*
+- What does one voice turn cost on these models, and what happens if a visitor holds the button down for a minute? *One turn costs approximately $0.005, and the recording should be capped at 30 seconds.*
+- What does the server do with a recording in a format the model rejects? *The visitor is asked to record again or type their question instead.*
 
 ### Proof
 **No-key tests** (`pytest -m "not needs_key"`, free, under a second). They prove the program's own decisions and call no model.
@@ -144,4 +143,4 @@ These are for me to answer before I approve it. I answer in my own words.
 - One real turn through the browser: about $0.006.
 - Total: about $0.03, and under $0.05 if a clip has to be re-recorded. Each clip is transcribed once per model and never inside a test loop.
 
-**Approved by:** ____ (pending Joud)
+**Approved by:** Joud Bitar, 2026-12-23
