@@ -28,6 +28,16 @@ The same 177 characters, about Kubernetes, on each model. Costs are catalog pric
 
 The files are `answer-mai.mp3` and `answer-eleven.mp3`.
 
+## One turn on the live site
+`tests/test_browser.py` against https://www.joudbitar.com, one turn by upload and one through Chromium's fake microphone, both playing clip-02. Both passed. The microphone turn:
+
+- Heard: "Have you ever deployed anything with Kubernetes? Be honest, I'm comparing you with a boot camp graduate. *music*"
+- Answered that I have not used Kubernetes, and why.
+- Cost: $0.00003 to transcribe, $0.00005 to answer, $0.0044 to speak, $0.0045 in all.
+- The recording went out as `audio/webm;codecs=opus`. No request carried an Authorization header or went to the provider, and the page holds no key or model name.
+
+`/api/voice` reaches this project through a rewrite in the site repository. Preview deploys have no API key, so voice answers with the unavailable message there.
+
 ## Tests and lint
 `pytest -m "not needs_key"` passes, and the voice tests were committed before the code. `test_check.py` was broken in that first commit (I cut it wrong when copying it from the course example), so it was fixed in the commit with the code. `ruff check .` is clean. The billed test is `test_voice_eval.py` because `tools/tests` already has a `test_eval.py`.
 
