@@ -4,21 +4,38 @@
   "projects": [
     {"name": "TrayPal", "status": "shipped", "url": "https://traypal.app",
      "what_is_this": "Dining analytics tools for university dining teams: every hall's menu with macros, reviews with photos, a suggestion feed, QR stickers on tables that turn a complaint into a post the dining team sees, and a command center for managers. Trinity Dining uses it. Trinity College is the only campus on it. Separately, a survey Joud's team ran at Trinity in May 2026 asked about the campus food itself, not TrayPal, and students scored that food 2.7 out of 5.",
+     "why_this_choice": "I went with one AI assistant sharing a single set of tools instead of maintaining two assistants. Having two meant implementing and testing every new feature twice.",
+     "what_breaks": "I don't control the menu source, and it sometimes returns incorrect menus that look legitimate. This means Trinity students could end up relying on inaccurate dining information.",
+     "what_did_i_learn": "AI doesn't inherently know the current date, so I had to explicitly provide the campus date to make relative dates work correctly.",
      "skills": ["Supabase", "AI feedback clustering"]},
     {"name": "TradePulse", "status": "shipped", "url": null,
      "what_is_this": "Private client work: a contract and operations platform for a cocoa and coffee trading house, tracking contracts, shipments, documents, invoices, payments and P&L. A Next.js and Supabase Postgres app on Vercel, a self-hosted Python LangGraph agent as the copilot, and a headless-Chromium PDF service. The code belongs to the client.",
+     "why_this_choice": "I chose to let AI edits save immediately rather than requiring approval for each action. Constant approvals became repetitive and created dependencies that prevented later actions from running.",
+     "what_breaks": "Database updates left multiple versions of the same function, which broke deal duplication. I added a regression test to catch this.",
+     "what_did_i_learn": "An import system can appear to work while failing to recognize existing records correctly. On the test site, it recognized only 164 out of 373 records.",
      "skills": ["Next.js", "Supabase", "Python", "LangGraph"]},
     {"name": "Doctor sites", "status": "shipped", "url": "https://nizarbitar.com",
      "what_is_this": "A small web agency for medical practices. Two sites in production (nizarbitar.com and souhanasreddine.com), trilingual (English, French, Arabic), built from one template after verified research on each doctor.",
+     "why_this_choice": "I kept the websites independent instead of creating a shared package because they were already substantially different from the original template.",
+     "what_breaks": "Fixing a bug on one website doesn't automatically fix it on the others. Each fix has to be carried over manually.",
+     "what_did_i_learn": "Mock tests don't always reflect production behavior. The first real sign-up failed because Vercel rejected a field that my mock accepted.",
      "skills": ["Next.js"]},
     {"name": "leet-tracker", "status": "shipped", "url": "https://leet150.vercel.app",
      "what_is_this": "A NeetCode-150 tracker that paces you to your interview date.",
+     "why_this_choice": "I chose Firebase over Supabase because I had already reached Supabase's free project limit.",
+     "what_breaks": "The leaderboard relies on users honestly reporting which problems they've solved, so its accuracy can't be guaranteed.",
      "skills": ["Firebase"]},
     {"name": "cut-coach", "status": "shipped", "url": null,
-     "what_is_this": "The app he runs his diet with: meal logging, weight trends, and training pushed to his Garmin watch. Next.js and Supabase.",
+     "what_is_this": "The app he ran his diet with until December 2026: meal logging, weight trends, and training pushed to his Garmin watch. Next.js and Supabase.",
+     "why_this_choice": "I used my existing Claude subscription to calculate macros instead of paying for an API call every time I logged a meal.",
+     "what_breaks": "Macros remain missing until a Claude session runs, and the body-fat calculation isn't designed for female users.",
+     "what_did_i_learn": "Testing uploads with small images doesn't reflect real phone usage. Actual phone photos exceeded my 1 MB upload limit.",
      "skills": ["Next.js", "Supabase"]},
     {"name": "wakeman", "status": "shipped", "url": "https://github.com/joudbitar/wakeman",
      "what_is_this": "An on-demand local dev-server proxy: every project gets a permanent .localhost URL that starts its dev server on request and stops it when idle.",
+     "why_this_choice": "I consolidated three installation methods into a single command to make setup simpler.",
+     "what_breaks": "Multiple simultaneous requests to a sleeping project could start multiple instances of the same server. This has since been fixed.",
+     "what_did_i_learn": "Passing network tests doesn't mean something will work on a real machine, especially when the tests don't use the actual port.",
      "skills": ["Node.js"]}
   ],
   "skills": [
@@ -32,7 +49,11 @@
     {"name": "Data structures and algorithms by hand", "how": "The NeetCode 150, solved without an AI agent."}
   ],
   "not_yet": [
-    {"name": "Writing code by hand without an AI agent", "why": "He builds by directing agents and reviewing what they write. Solving problems by hand is something he is practising, not something he has shipped with."}
+    {"name": "Writing code by hand without an AI agent", "why": "He builds by directing agents and reviewing what they write. Solving problems by hand is something he is practising, not something he has shipped with."},
+    {"name": "Kubernetes", "why": "My projects haven't reached a scale where container orchestration would justify the additional complexity."},
+    {"name": "AWS", "why": "Existing hosting platforms have met my deployment needs without requiring me to manage additional infrastructure."},
+    {"name": "Native Swift", "why": "I've prioritized web applications because they're accessible across different devices without maintaining separate applications."},
+    {"name": "Training AI models", "why": "Existing models have been sufficient for my projects, so I've focused more on integrating and evaluating them."}
   ],
   "beyond_work": [
     {"name": "UWC Lebanon", "group": "Responsible stuff", "what_is_this": "Head of Selections at UWC Lebanon, the Lebanese national committee of UWC, and on its Executive Board. UWC is a network of 18 international schools (uwc.org). He led the selection of 20+ full-ride scholars across two national cycles, and moved 30+ years of alumni records from spreadsheets into a database. He also led 2 workshops for 50 students from 23 countries at (RE)Defining Equality, a UWC course in Austria. He went to UWC Maastricht himself."},

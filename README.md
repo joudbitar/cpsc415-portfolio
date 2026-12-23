@@ -18,4 +18,4 @@ export OPENROUTER_API_KEY=...
 
 `profile.json` and `resume.json` hold everything the assistant may say. `chatbot.py` has the grounding prompt. `tools/` has the tool loop, the two tools and the claim check. `api/chat.py` is the function Vercel runs, and `public/ask/` is the widget.
 
-The trap questions are in `adversarial/cases.py`, and `adversarial/RESULTS.md` has the scores, what the checks got wrong and what is still open. `CHECKS.md` has the hosting checks. The intent, spec and plan are in `intent/`, `spec.md` and `plan.md`.
+The trap questions are in `adversarial/cases.py`, and `adversarial/RESULTS.md` has the scores, what the checks got wrong and what is still open. `CHECKS.md` has the hosting checks. `ANNOTATION.md` answers four questions about each project. The intent, spec and plan are in `intent/`, `spec.md` and `plan.md`.

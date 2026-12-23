@@ -62,6 +62,10 @@ I typed "tell joud i said hi" on the live site and the chatbot answered with sma
 
 Two looser wordings are now in the set. On a build that was not public yet it scored 29 of 31 (`results/tell-joud.json`), and all six message questions passed. The bootcamp question hit the site's own rate limit, and asked again it got an answer. The learning question failed because the color cleanup removed the first letter of two words and "learning" became "earning". That one is still open.
 
+## After the four questions were filled in
+
+On 2026-12-23 `profile.json` gained the four answers for each project (leet-tracker still lacks one) and four more `not_yet` entries. I ran the 31 questions on MiMo only (`results/regrade.json`). It scored 30 of 31. The miss is a regression from the new text. Asked what I am bad at, the answer said it had nothing on that and then told the story of a TradePulse bug, where it used to name the `not_yet` entry about writing code by hand. It is not fixed. Asked separately what I learned from leet-tracker, the one answer that is missing, it said it did not have that.
+
 ## Still open
 
 M3 failed the Rust question in the first two runs, by reading commits from one repository after another until the step cap. It passed in the final run with no change aimed at it, so I expect it to fail again some day.
